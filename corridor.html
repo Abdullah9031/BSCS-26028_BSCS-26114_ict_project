@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Mini-City 3×3 Grid — 3 Coordinated Signal Intersections</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="traffic_policy.js"></script>
+  <script src="uniform_features.js" defer></script>
+  <style>
+    :root {
+      --bg-glass: rgba(15, 23, 42, 0.82);
+      --border-glass: rgba(148, 163, 184, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a; color: var(--text-main); user-select: none;
+    }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+    .glass {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.36);
+    }
+    .top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 8px 14px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 999px;
+      background: var(--accent); box-shadow: 0 0 10px var(--accent);
+    }
+    .brand h1 { font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .pill-group {
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(30,41,59,0.88); padding: 3px; border-radius: 9px;
+      border: 1px solid rgba(148,163,184,0.14); flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none; border: 1px solid transparent; background: transparent;
+      color: var(--text-muted); font-size: 12px; font-weight: 600;
+      padding: 6px 10px; border-radius: 7px; cursor: pointer; transition: 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .btn.active { background: var(--accent); color: #052e16; }
+    .btn.active-blue { background: var(--accent-blue); color: #082f49; }
+    .btn.active-red { background: var(--accent-red); color: #fff; box-shadow: 0 0 12px rgba(239,68,68,0.55); }
+    .btn.action {
+      background: rgba(51,65,85,0.85); color: #f8fafc;
+      border-color: rgba(148,163,184,0.22);
+    }
+    .btn.ev-btn {
+      background: rgba(239,68,68,0.18); color: #fca5a5;
+      border-color: rgba(239,68,68,0.42);
+    }
+    .btn.ev-btn:hover { background: rgba(239,68,68,0.34); color: #fff; }
+    .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .compare-panel {
+      position: fixed; top: 72px; right: 12px; width: 224px; z-index: 12;
+      padding: 12px; display: none;
+    }
+    .compare-panel.show { display: block; }
+    .compare-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .compare-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .compare-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(148,163,184,0.16); font-size: 11px; }
+    .compare-row strong { color: #f8fafc; font-variant-numeric: tabular-nums; }
+
+    .hud-left {
+      position: fixed; top: 72px; left: 12px; width: 264px; z-index: 10;
+      padding: 12px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .hud-left.collapsed .hud-body { display: none; }
+    .hud-header { display: flex; justify-content: space-between; align-items: center; }
+    .hud-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .collapse-btn { background: none; border: none; color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 2px 6px; border-radius: 5px; }
+    .collapse-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .hud-body { display: flex; flex-direction: column; gap: 8px; }
+
+    .node-row {
+      display: grid; grid-template-columns: 30px 1fr 48px; align-items: center; gap: 6px;
+      background: rgba(30,41,59,0.72); border: 1px solid rgba(148,163,184,0.14);
+      border-radius: 8px; padding: 6px 8px; font-size: 11px;
+    }
+    .node-id { font-weight: 800; color: #e2e8f0; }
+    .node-state { font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .lamp { width: 8px; height: 8px; border-radius: 999px; background: #10b981; display: inline-block; }
+    .node-q { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    .alert-pill {
+      font-size: 10px; font-weight: 700; text-align: center; letter-spacing: 0.04em;
+      padding: 4px 8px; border-radius: 6px; text-transform: uppercase;
+      background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.3);
+    }
+    .alert-pill.ev {
+      background: rgba(239,68,68,0.22); color: #fca5a5; border-color: rgba(239,68,68,0.5);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .m-card {
+      background: rgba(30,41,59,0.65); border: 1px solid rgba(148,163,184,0.12);
+      border-radius: 7px; padding: 6px 8px;
+    }
+    .m-label { font-size: 10px; color: var(--text-muted); }
+    .m-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+    .hint {
+      font-size: 10px; color: var(--text-muted); line-height: 1.45;
+      border-top: 1px solid rgba(148,163,184,0.14); padding-top: 7px;
+    }
+    .kbd {
+      display: inline-block; background: rgba(51,65,85,0.9); border: 1px solid rgba(148,163,184,0.3);
+      color: #e2e8f0; border-radius: 4px; padding: 0 4px; font-size: 9.5px; font-weight: 700;
+    }
+
+    .bottom-dock {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
+      display: flex; align-items: center; gap: 7px; padding: 8px 12px;
+      flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px);
+    }
+    .divider { width: 1px; height: 22px; background: rgba(148,163,184,0.22); }
+
+    .touch-pad {
+      position: fixed; right: 14px; bottom: 76px; z-index: 10;
+      display: grid; grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(2, 36px); gap: 4px;
+    }
+    .pad-btn {
+      background: rgba(15,23,42,0.8); border: 1px solid rgba(148,163,184,0.28);
+      color: #f8fafc; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .pad-btn:active, .pad-btn.pressed { background: var(--accent-blue); color: #082f49; }
+    .pad-empty { visibility: hidden; }
+
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 20;
+      padding: 7px 14px; font-size: 12px; font-weight: 600; border-radius: 999px;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 680px) {
+      .hud-left { width: 215px; top: auto; bottom: 126px; padding: 9px; }
+      .divider { display: none; }
+      .touch-pad { bottom: 126px; right: 10px; grid-template-columns: repeat(3, 32px); grid-template-rows: repeat(2, 32px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <header class="top-bar glass">
+    <div class="brand">
+      <div class="brand-dot" id="top-dot"></div>
+      <h1>3D Mini-City Grid (I1 → I2 → I3)</h1>
+    </div>
+
+    <div class="pill-group" id="ctrl-group">
+      <button class="btn active" data-mode="coordinated">Coordinated + EV</button>
+      <button class="btn" data-mode="fixed">Fixed (60s)</button>
+    </div>
+
+    <div class="top-actions">
+      <select id="map-switcher" class="btn" aria-label="Switch Map" title="Switch Simulator Map">
+        <option value="index.html">Map: Single Intersection (Main)</option>
+        <option value="corridor.html" selected>Map: 3-Intersection Corridor</option>
+        <option value="city_race.html">Map: City Race 3×3</option>
+        <option value="metro_map.html">Map: Metro 4×4 (Curvy + Bays)</option>
+        <option value="street_network.html">Map: Urban Street Network</option>
+        <option value="coastal_harbor.html">Map: Coastal Harbor & Bridges</option>
+        <option value="alpine_valley.html">Map: Alpine Valley & River Pass</option>
+      </select>
+      <button class="btn action" id="btn-cam">Cam: City Map</button>
+      <button class="btn action" id="btn-reset-sim">Reset</button>
+      <button class="btn action" id="btn-sound">Siren: Off</button>
+      <button class="btn action" id="btn-compare">Controller Compare</button>
+    </div>
+  </header>
+
+  <aside class="compare-panel glass" id="compare-panel" aria-label="Controller comparison">
+    <div class="compare-header">
+      <span class="compare-title">Controller Comparison</span>
+      <button class="collapse-btn" id="btn-compare-close">Close</button>
+    </div>
+    <div class="compare-row"><span>Coordinated + EV</span><strong id="compare-coordinated">Run to record</strong></div>
+    <div class="compare-row"><span>Fixed 60s</span><strong id="compare-fixed">Run to record</strong></div>
+  </aside>
+
+  <aside class="hud-left glass" id="hud">
+    <div class="hud-header">
+      <span class="hud-title">3-Intersection Status</span>
+      <button class="collapse-btn" id="btn-collapse">Hide</button>
+    </div>
+    <div class="hud-body">
+      <div class="node-row">
+        <span class="node-id">I1</span>
+        <span class="node-state"><span class="lamp" id="lamp-0"></span><span id="st-0">E-W GREEN</span></span>
+        <span class="node-q" id="q-0">Q:0</span>
+      </div>
+      <div class="node-row">
+        <span class="node-id">I2</span>
+        <span class="node-state"><span class="lamp" id="lamp-1"></span><span id="st-1">E-W GREEN</span></span>
+        <span class="node-q" id="q-1">Q:0</span>
+      </div>
+      <div class="node-row">
+        <span class="node-id">I3</span>
+        <span class="node-state"><span class="lamp" id="lamp-2"></span><span id="st-2">E-W GREEN</span></span>
+        <span class="node-q" id="q-2">Q:0</span>
+      </div>
+
+      <div class="alert-pill" id="v2i-badge">V2I: STANDBY</div>
+
+      <div class="metrics-grid">
+        <div class="m-card">
+          <div class="m-label">Avg Corridor Wait</div>
+          <div class="m-val" id="m-wait">0.0s</div>
+        </div>
+        <div class="m-card">
+          <div class="m-label">EV Avg Wait</div>
+          <div class="m-val" id="m-ev-wait">—</div>
+        </div>
+        <div class="m-card">
+          <div class="m-label">Vehicles Exited</div>
+          <div class="m-val" id="m-exited">0</div>
+        </div>
+        <div class="m-card">
+          <div class="m-label">Link Spillovers</div>
+          <div class="m-val" id="m-spill">0</div>
+        </div>
+      </div>
+
+      <div class="hint">
+        Drive: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / Arrows •
+        Ambulance: <span class="kbd">E</span> •
+        Cam: <span class="kbd">C</span> •
+        Reset Car: <span class="kbd">R</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast glass" id="toast"></div>
+
+  <div class="touch-pad">
+    <div class="pad-empty"></div>
+    <button class="pad-btn" data-key="up">▲</button>
+    <div class="pad-empty"></div>
+    <button class="pad-btn" data-key="left">◄</button>
+    <button class="pad-btn" data-key="down">▼</button>
+    <button class="pad-btn" data-key="right">►</button>
+  </div>
+
+  <footer class="bottom-dock glass">
+    <button class="btn action" id="btn-burst-e">+ East Platoon</button>
+    <button class="btn action" id="btn-burst-ns">+ Cross Street</button>
+    <button class="btn ev-btn" id="btn-ev-corridor">+ Corridor Ambulance</button>
+    <div class="divider"></div>
+    <button class="btn action" id="btn-player-ev">Mode: Car (E)</button>
+    <button class="btn action" id="btn-reset-car">Reset Car</button>
+    <div class="divider"></div>
+    <button class="btn action" id="btn-speed">Speed: 1×</button>
+    <button class="btn action" id="btn-pause">Pause</button>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CORRIDOR GEOMETRY
+      // ============================================================
+      const NODE_XS = [-46, 0, 46]; // I1, I2, I3 along East-West main avenue
+      const ROAD_W = 12;
+      const LANE_OFF = 3.0;
+      const STOP_DIST = 9.0;
+      const WORLD_X = 94;
+      const WORLD_Z = 64;
+      const LINK_CAP = 10;          // Max vehicles queued/moving per block
+      const CAR_GAP = 5.9;
+      const YELLOW_S = 3.0;
+      const ALL_RED_S = 2.0;
+
+      const CAR_COLORS = [0x3b82f6, 0x06b6d4, 0xf59e0b, 0x8b5cf6, 0x14b8a6, 0xeab308, 0x64748b, 0xec4899, 0x22c55e];
+
+      // ============================================================
+      // 2. THREE.JS SCENE
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xbfdbfe);
+      scene.fog = new THREE.Fog(0xbfdbfe, 130, 310);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 1, 500);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x475569, 0.88));
+      const sun = new THREE.DirectionalLight(0xffffff, 0.82);
+      sun.position.set(55, 95, 65);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      const sBound = 105;
+      sun.shadow.camera.left = -sBound; sun.shadow.camera.right = sBound;
+      sun.shadow.camera.top = sBound; sun.shadow.camera.bottom = -sBound;
+      scene.add(sun);
+
+      function makeNoiseTexture(baseColor, accentColors, repeatX, repeatY) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, 256, 256);
+        let seed = 271;
+        const random = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        for (let i = 0; i < 9500; i++) {
+          ctx.globalAlpha = 0.08 + random() * 0.13;
+          ctx.fillStyle = accentColors[Math.floor(random() * accentColors.length)];
+          const size = 1 + random() * 2.2;
+          ctx.fillRect(random() * 256, random() * 256, size, size);
+        }
+        ctx.globalAlpha = 1;
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeatX, repeatY);
+        texture.encoding = THREE.sRGBEncoding;
+        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return texture;
+      }
+
+      const groundTex = makeNoiseTexture('#5c8d58', ['#669b63', '#4d7a4b', '#75a16e'], 18, 18);
+      const roadTex = makeNoiseTexture('#1e293b', ['#263449', '#172232', '#334155'], 12, 12);
+
+      // Ground
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(360, 260),
+        new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.96 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.06;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // 3×3 City Road Grid: 3 East-West Avenues (z = -38, 0, +38) + 3 North-South Streets (x = -46, 0, +46)
+      const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9 });
+      const secRoadMat = new THREE.MeshStandardMaterial({ map: roadTex, color: 0x334155, roughness: 0.92 });
+      const AVE_ZS = [-38, 0, 38];
+
+      AVE_ZS.forEach(az => {
+        const isMain = az === 0;
+        const r = new THREE.Mesh(
+          new THREE.PlaneGeometry(224, isMain ? ROAD_W : 9.0),
+          isMain ? roadMat : secRoadMat
+        );
+        r.rotation.x = -Math.PI / 2;
+        r.position.set(0, isMain ? 0.004 : 0.002, az);
+        r.receiveShadow = true;
+        scene.add(r);
+      });
+
+      // 3 North-South Cross Streets connecting all 3 avenues
+      NODE_XS.forEach(nx => {
+        const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, 134), roadMat);
+        nsRoad.rotation.x = -Math.PI / 2;
+        nsRoad.position.set(nx, 0.006, 0);
+        nsRoad.receiveShadow = true;
+        scene.add(nsRoad);
+      });
+
+      // Outer West & East Connector Ring Roads (x = -88, x = +88)
+      [-88, 88].forEach(rx => {
+        const conn = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 86), secRoadMat);
+        conn.rotation.x = -Math.PI / 2;
+        conn.position.set(rx, 0.001, 0);
+        conn.receiveShadow = true;
+        scene.add(conn);
+      });
+
+      // Lane Dashes & Stop Lines
+      const yellowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const whiteMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+      AVE_ZS.forEach(az => {
+        for (let x = -98; x <= 98; x += 6) {
+          if (NODE_XS.some(nx => Math.abs(x - nx) < STOP_DIST + 2.0)) continue;
+          if (Math.abs(Math.abs(x) - 88) < 5.5) continue;
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.8, az === 0 ? 0.28 : 0.2), yellowMat);
+          dash.rotation.x = -Math.PI / 2;
+          dash.position.set(x, 0.02, az);
+          scene.add(dash);
+        }
+      });
+
+      NODE_XS.forEach(nx => {
+        for (let z = -58; z <= 58; z += 6) {
+          if (Math.abs(z) < STOP_DIST + 2.5) continue;
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 2.8), yellowMat);
+          dash.rotation.x = -Math.PI / 2;
+          dash.position.set(nx, 0.02, z);
+          scene.add(dash);
+        }
+
+        // Stop lines
+        const mkLine = (x, z, w, h) => {
+          const l = new THREE.Mesh(new THREE.PlaneGeometry(w, h), whiteMat);
+          l.rotation.x = -Math.PI / 2;
+          l.position.set(x, 0.025, z);
+          scene.add(l);
+        };
+        mkLine(nx - STOP_DIST, LANE_OFF, 0.48, 5.2);   // Eastbound
+        mkLine(nx + STOP_DIST, -LANE_OFF, 0.48, 5.2);  // Westbound
+        mkLine(nx + LANE_OFF, STOP_DIST, 5.2, 0.48);   // Northbound
+        mkLine(nx - LANE_OFF, -STOP_DIST, 5.2, 0.48);  // Southbound
+      });
+
+      // Small City Blocks, Buildings, Central Park & Hospital Landmark
+      const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 });
+      const bColors = [0x64748b, 0x94a3b8, 0x475569, 0x7c8ea6, 0x52657c];
+
+      function addBlock(cx, cz, bw, bd, type, idx) {
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.16, bd), sidewalkMat);
+        pad.position.set(cx, 0.01, cz);
+        pad.receiveShadow = true;
+        scene.add(pad);
+
+        if (type === 'park') {
+          const grass = new THREE.Mesh(
+            new THREE.BoxGeometry(bw - 2.4, 0.18, bd - 2.4),
+            new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.9 })
+          );
+          grass.position.set(cx, 0.06, cz);
+          grass.receiveShadow = true;
+          scene.add(grass);
+
+          // Park pond
+          const pond = new THREE.Mesh(
+            new THREE.CylinderGeometry(4.5, 4.5, 0.22, 18),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 })
+          );
+          pond.position.set(cx, 0.07, cz);
+          scene.add(pond);
+
+          [[-8, -5], [8, -5], [-7, 6], [7, 5]].forEach(([tx, tz]) => {
+            addTree(cx + tx, cz + tz);
+          });
+        } else if (type === 'hospital') {
+          // White hospital building with red cross near I3
+          const hMain = new THREE.Mesh(
+            new THREE.BoxGeometry(18, 16, 14),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+          );
+          hMain.position.set(cx, 8, cz);
+          hMain.castShadow = true;
+          scene.add(hMain);
+
+          const redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+          const c1 = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.3, 0.3), redMat);
+          c1.position.set(cx, 12.2, cz + 7.1);
+          scene.add(c1);
+          const c2 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 4.6, 0.3), redMat);
+          c2.position.set(cx, 12.2, cz + 7.1);
+          scene.add(c2);
+        } else {
+          // 2 stylized buildings per block
+          const h1 = 10 + (idx % 4) * 5;
+          const h2 = 8 + ((idx + 2) % 4) * 4;
+          const m1 = new THREE.Mesh(
+            new THREE.BoxGeometry(bw * 0.42, h1, bd * 0.65),
+            new THREE.MeshStandardMaterial({ color: bColors[idx % bColors.length], roughness: 0.72 })
+          );
+          m1.position.set(cx - bw * 0.22, h1 / 2, cz);
+          m1.castShadow = true;
+          scene.add(m1);
+
+          const m2 = new THREE.Mesh(
+            new THREE.BoxGeometry(bw * 0.38, h2, bd * 0.58),
+            new THREE.MeshStandardMaterial({ color: bColors[(idx + 2) % bColors.length], roughness: 0.72 })
+          );
+          m2.position.set(cx + bw * 0.22, h2 / 2, cz + 1);
+          m2.castShadow = true;
+          scene.add(m2);
+        }
+      }
+
+      function addTree(x, z) {
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.3, 2.0, 8),
+          new THREE.MeshStandardMaterial({ color: 0x78350f })
+        );
+        trunk.position.set(x, 1.0, z);
+        scene.add(trunk);
+        const crown = new THREE.Mesh(
+          new THREE.SphereGeometry(1.5, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0x16a34a })
+        );
+        crown.position.set(x, 2.8, z);
+        crown.castShadow = true;
+        scene.add(crown);
+      }
+
+      // Populate city blocks cleanly inside the 3×3 road grid
+      addBlock(-23, -19, 30, 22, 'city', 0);
+      addBlock(-23, 19, 30, 22, 'park', 1);
+      addBlock(23, -19, 30, 22, 'city', 2);
+      addBlock(23, 19, 30, 22, 'city', 3);
+      addBlock(-67, -19, 26, 22, 'city', 4);
+      addBlock(-67, 19, 26, 22, 'city', 5);
+      addBlock(67, -19, 26, 22, 'hospital', 6);
+      addBlock(67, 19, 26, 22, 'park', 7);
+      // Outer North & South neighborhood blocks
+      addBlock(-23, -55, 30, 18, 'city', 8);
+      addBlock(23, -55, 30, 18, 'city', 9);
+      addBlock(-23, 55, 30, 18, 'park', 10);
+      addBlock(23, 55, 30, 18, 'city', 11);
+
+      // Traffic Lights (4 poles per intersection × 3 intersections = 12 poles)
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+      const nodeLamps = [{ EW: [], NS: [] }, { EW: [], NS: [] }, { EW: [], NS: [] }];
+      const nodePulses = [];
+
+      function addPole(nodeIdx, x, z, rotY, phaseKey) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 5.8, 8), poleMat);
+        pole.position.y = 2.9;
+        g.add(pole);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.3, 0.65), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        head.position.set(0, 5.2, 0.3);
+        g.add(head);
+
+        const mk = (yOff, hex) => {
+          const mat = new THREE.MeshStandardMaterial({ color: 0x1f2937, emissive: hex, emissiveIntensity: 0.05 });
+          const s = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), mat);
+          s.position.set(0, 5.2 + yOff, 0.66);
+          g.add(s);
+          return mat;
+        };
+        nodeLamps[nodeIdx][phaseKey].push({
+          r: mk(0.65, 0xef4444),
+          y: mk(0.0, 0xf59e0b),
+          g: mk(-0.65, 0x22c55e)
+        });
+        scene.add(g);
+      }
+
+      NODE_XS.forEach((nx, i) => {
+        addPole(i, nx - 7.4, 7.4, Math.PI / 2, 'EW');
+        addPole(i, nx + 7.4, -7.4, -Math.PI / 2, 'EW');
+        addPole(i, nx + 7.4, 7.4, Math.PI, 'NS');
+        addPole(i, nx - 7.4, -7.4, 0, 'NS');
+
+        // Floating V2I alert ring over intersection
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(6.8, 7.7, 32),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.0 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(nx, 0.14, 0);
+        scene.add(ring);
+        nodePulses.push(ring);
+      });
+
+      // ============================================================
+      // 3. VEHICLES & PLAYER
+      // ============================================================
+      function createVehicleMesh(isEmergency, color) {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(2.0, 0.68, 4.0),
+          new THREE.MeshStandardMaterial({ color: isEmergency ? 0xf8fafc : color, roughness: 0.4 })
+        );
+        body.position.y = 0.56;
+        body.castShadow = true;
+        g.add(body);
+
+        const hood = new THREE.Mesh(
+          new THREE.BoxGeometry(1.82, 0.22, 1.22),
+          new THREE.MeshStandardMaterial({ color: isEmergency ? 0xf8fafc : color, roughness: 0.4 })
+        );
+        hood.position.set(0, 0.93, isEmergency ? 1.42 : 1.28);
+        hood.castShadow = true;
+        g.add(hood);
+
+        const cab = new THREE.Mesh(
+          new THREE.BoxGeometry(1.78, isEmergency ? 1.05 : 0.66, isEmergency ? 3.2 : 2.1),
+          new THREE.MeshStandardMaterial({ color: isEmergency ? 0xf1f5f9 : color, roughness: 0.35 })
+        );
+        cab.position.set(0, isEmergency ? 1.38 : 1.15, -0.15);
+        cab.castShadow = true;
+        g.add(cab);
+
+        const glass = new THREE.Mesh(
+          new THREE.BoxGeometry(1.62, 0.4, 0.12),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 })
+        );
+        glass.position.set(0, 1.32, isEmergency ? 1.46 : 0.91);
+        g.add(glass);
+
+        const rearGlass = glass.clone();
+        rearGlass.position.z = isEmergency ? -1.78 : -1.08;
+        g.add(rearGlass);
+
+        const sideGlass = new THREE.Mesh(
+          new THREE.BoxGeometry(1.82, 0.36, isEmergency ? 1.32 : 1.66),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 })
+        );
+        sideGlass.position.set(0, isEmergency ? 1.42 : 1.14, isEmergency ? 0.52 : -0.16);
+        g.add(sideGlass);
+
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.85, roughness: 0.22 });
+        [[-1.0, 1.25], [1.0, 1.25], [-1.0, -1.25], [1.0, -1.25]].forEach(([wx, wz]) => {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 10), wheelMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(wx, 0.34, wz);
+          g.add(wheel);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.275, 10), rimMat);
+          rim.rotation.z = Math.PI / 2;
+          rim.position.set(wx, 0.34, wz);
+          g.add(rim);
+        });
+
+        const bumperMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.72 });
+        const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.18, 0.24), bumperMat);
+        frontBumper.position.set(0, 0.36, 2.05);
+        g.add(frontBumper);
+        const rearBumper = frontBumper.clone();
+        rearBumper.position.z = -2.05;
+        g.add(rearBumper);
+
+        let sr = null, sb = null;
+        if (isEmergency) {
+          const red = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+          const stL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 3.4), red);
+          stL.position.set(-1.01, 0.6, 0);
+          g.add(stL);
+          const stR = stL.clone(); stR.position.x = 1.01; g.add(stR);
+
+          sr = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.8 }));
+          sr.position.set(-0.32, 2.02, 0.9); g.add(sr);
+          sb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.1 }));
+          sb.position.set(0.32, 2.02, 0.9); g.add(sb);
+        }
+        return { g, sr, sb };
+      }
+
+      const player = {
+        x: -76, z: LANE_OFF, angle: Math.PI / 2, speed: 0, isEmergency: false,
+        carM: createVehicleMesh(false, 0xf97316),
+        evM: createVehicleMesh(true, 0xf8fafc)
+      };
+      player.evM.g.visible = false;
+      scene.add(player.carM.g);
+      scene.add(player.evM.g);
+
+      const pRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.4, 2.9, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide })
+      );
+      pRing.rotation.x = -Math.PI / 2;
+      pRing.position.y = 0.08;
+      scene.add(pRing);
+
+      function syncPlayer() {
+        [player.carM.g, player.evM.g].forEach(g => {
+          g.position.set(player.x, 0, player.z);
+          g.rotation.y = player.angle;
+        });
+        player.carM.g.visible = !player.isEmergency;
+        player.evM.g.visible = player.isEmergency;
+        pRing.position.set(player.x, 0.08, player.z);
+        pRing.material.color.setHex(player.isEmergency ? 0xef4444 : 0xf97316);
+      }
+
+      function resetCar() {
+        player.x = -76; player.z = LANE_OFF; player.angle = Math.PI / 2; player.speed = 0;
+        syncPlayer();
+        showToast('Car reset to West avenue heading East');
+      }
+
+      function isOnRoad(x, z) {
+        const onAvenue = AVE_ZS.some((az, idx) => Math.abs(z - az) <= (idx === 1 ? ROAD_W / 2 : 4.5));
+        const onCrossStreet = NODE_XS.some(nx => Math.abs(x - nx) <= ROAD_W / 2);
+        return onAvenue || onCrossStreet;
+      }
+
+      function togglePlayerEV() {
+        player.isEmergency = !player.isEmergency;
+        syncPlayer();
+        const b = document.getElementById('btn-player-ev');
+        b.textContent = player.isEmergency ? 'Mode: Ambulance (E)' : 'Mode: Car (E)';
+        b.classList.toggle('active-red', player.isEmergency);
+        showToast(player.isEmergency ? 'Ambulance mode ON — drive East toward Hospital!' : 'Normal car mode');
+      }
+
+      // Input
+      const keys = { up: false, down: false, left: false, right: false };
+      window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') { keys.up = true; e.preventDefault(); }
+        if (k === 's' || e.key === 'ArrowDown') { keys.down = true; e.preventDefault(); }
+        if (k === 'a' || e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
+        if (k === 'd' || e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+        if (k === 'e' && !e.repeat) togglePlayerEV();
+        if (k === 'c' && !e.repeat) toggleCam();
+        if (k === 'r' && !e.repeat) resetCar();
+      });
+      window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.up = false;
+        if (k === 's' || e.key === 'ArrowDown') keys.down = false;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
+      });
+      document.querySelectorAll('.pad-btn').forEach(btn => {
+        const dir = btn.dataset.key;
+        btn.addEventListener('pointerdown', e => { e.preventDefault(); keys[dir] = true; btn.classList.add('pressed'); });
+        const up = () => { keys[dir] = false; btn.classList.remove('pressed'); };
+        btn.addEventListener('pointerup', up); btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+      });
+
+      // ============================================================
+      // 4. CORRIDOR STATE & V2I COORDINATION
+      // ============================================================
+      let mode = 'coordinated'; // 'coordinated' | 'fixed'
+      let camMode = 'map';      // 'map' | 'chase' | 'avenue' | 'driver'
+      let simSpeed = 1;
+      let paused = false;
+      let simTime = 0;
+      let sirenEnabled = false;
+      let audioCtx = null;
+      let sirenOsc = null;
+      let sirenGain = null;
+
+      const nodes = NODE_XS.map((x, idx) => ({
+        id: idx, x, phase: 'EW', state: 'GREEN', timeInState: 0, timeInGreen: 0,
+        emptyTime: 0, evAlertEta: -1, platoonEta: -1, qCount: 0
+      }));
+
+      let cars = [];
+      let stats = { exited: 0, waitSum: 0, evExited: 0, evWaitSum: 0, spillovers: 0 };
+      const controllerMetrics = { coordinated: null, fixed: null };
+      const spawnAcc = { E: 0, W: 0, N0: 0, S0: 0, N1: 0, S1: 0, N2: 0, S2: 0, NE: 0, SW: 0 };
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function spawnCar(kind, isEmergency = false) {
+        let x, z, dx, dz, rot, phase, laneKey;
+        if (kind === 'E') {
+          x = -WORLD_X; z = LANE_OFF; dx = 1; dz = 0; rot = Math.PI / 2; phase = 'EW'; laneKey = 'E';
+        } else if (kind === 'W') {
+          x = WORLD_X; z = -LANE_OFF; dx = -1; dz = 0; rot = -Math.PI / 2; phase = 'EW'; laneKey = 'W';
+        } else if (kind === 'NE') {
+          x = -WORLD_X; z = -38 + 2.2; dx = 1; dz = 0; rot = Math.PI / 2; phase = 'SIDE'; laneKey = 'NE';
+        } else if (kind === 'SW') {
+          x = WORLD_X; z = 38 - 2.2; dx = -1; dz = 0; rot = -Math.PI / 2; phase = 'SIDE'; laneKey = 'SW';
+        } else {
+          const idx = parseInt(kind[1], 10);
+          const isN = kind[0] === 'N';
+          x = NODE_XS[idx] + (isN ? LANE_OFF : -LANE_OFF);
+          z = isN ? WORLD_Z : -WORLD_Z;
+          dx = 0; dz = isN ? -1 : 1;
+          rot = isN ? Math.PI : 0;
+          phase = 'NS';
+          laneKey = kind;
+        }
+
+        // Check spawn clearance
+        for (const c of cars) {
+          if (Math.hypot(c.x - x, c.z - z) < 6.5) return false;
+        }
+
+        const meshObj = createVehicleMesh(isEmergency, CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)]);
+        meshObj.g.position.set(x, 0, z);
+        meshObj.g.rotation.y = rot;
+        scene.add(meshObj.g);
+
+        cars.push({
+          laneKey, phase, x, z, dx, dz, speed: isEmergency ? 10.0 : 7.0,
+          maxSpeed: isEmergency ? 11.2 : 7.6, isEmergency, waitTime: 0,
+          passedNode: [false, false, false],
+          meshObj, nodeIdx: (phase === 'NS' && kind.length > 1) ? parseInt(kind[1], 10) : -1
+        });
+        return true;
+      }
+
+      function getNodeMetrics(node) {
+        let ewQ = 0, nsQ = 0, ewEV = 0, nsEV = 0;
+        let ewWait = 0, nsWait = 0;
+
+        for (const c of cars) {
+          if (c.phase === 'EW') {
+            if (c.passedNode[node.id]) continue;
+            const d = (node.x - c.x) * c.dx;
+            if (d > 0 && d < 32) {
+              if (c.isEmergency) ewEV++;
+              if (d < 26 || c.speed < 3.0) { ewQ++; if (c.waitTime > ewWait) ewWait = c.waitTime; }
+            }
+          } else if (c.nodeIdx === node.id) {
+            if (c.passedNode[node.id]) continue;
+            const d = (0 - c.z) * c.dz;
+            if (d > 0 && d < 34) {
+              if (c.isEmergency) nsEV++;
+              if (d < 28 || c.speed < 3.0) { nsQ++; if (c.waitTime > nsWait) nsWait = c.waitTime; }
+            }
+          }
+        }
+
+        // Player ambulance detection
+        if (player.isEmergency) {
+          if (Math.abs(player.z) < 8 && Math.abs(player.x - node.x) < 34) {
+            ewEV++; ewQ++;
+          } else if (Math.abs(player.x - node.x) < 8 && Math.abs(player.z) < 30) {
+            nsEV++; nsQ++;
+          }
+        }
+
+        return { ewQ, nsQ, ewEV, nsEV, ewWait, nsWait };
+      }
+
+      function countBlockCars(fromNodeId, dir) {
+        const minX = dir === 'E' ? NODE_XS[fromNodeId] + 4 : NODE_XS[fromNodeId - 1] + 4;
+        const maxX = dir === 'E' ? NODE_XS[fromNodeId + 1] - 4 : NODE_XS[fromNodeId] - 4;
+        let count = 0;
+        for (const c of cars) {
+          if (c.laneKey === dir && c.x > minX && c.x < maxX) count++;
+        }
+        return count;
+      }
+
+      function shouldSwitch(node, m, dt) {
+        if (node.state !== 'GREEN') { node.emptyTime = 0; return false; }
+
+        const activeQ = node.phase === 'EW' ? m.ewQ : m.nsQ;
+        const oppQ = node.phase === 'EW' ? m.nsQ : m.ewQ;
+        if (activeQ === 0) node.emptyTime += dt;
+        else node.emptyTime = 0;
+
+        if (mode === 'fixed') return node.timeInGreen >= 60.0;
+
+        const activeEV = node.phase === 'EW' ? m.ewEV : m.nsEV;
+        const oppEV = node.phase === 'EW' ? m.nsEV : m.ewEV;
+        let arrivalEW = 0, arrivalNS = 0;
+        cars.forEach(c => {
+          const d = c.phase === 'EW'
+            ? (node.x - c.x) * c.dx
+            : (node.z - c.z) * c.dz;
+          if (d <= 0 || d > 70 || c.speed < 1) return;
+          const eta = d / c.speed;
+          if (eta >= 12) return;
+          if (c.phase === 'EW') arrivalEW = arrivalEW === 0 ? eta : Math.min(arrivalEW, eta);
+          else arrivalNS = arrivalNS === 0 ? eta : Math.min(arrivalNS, eta);
+        });
+        const arrivalActive = node.phase === 'EW' ? arrivalEW : arrivalNS;
+        const arrivalOpp = node.phase === 'EW' ? arrivalNS : arrivalEW;
+
+        if (mode === 'coordinated') {
+          // Cascading EV alert from upstream intersection
+          if (node.phase === 'EW' && (activeEV > 0 || node.evAlertEta > 0)) return false;
+          if (node.phase === 'NS' && node.evAlertEta > 0 && activeEV === 0) return true;
+          if (activeEV > 0) return false;
+          if (oppEV > 0) return true;
+          if (arrivalActive > 0) return false;
+          if (arrivalOpp > 0 && node.timeInGreen >= 18) return true;
+
+          // Spillover backpressure guard
+          if (node.phase === 'EW' && node.timeInGreen >= 10 && oppQ > 0) {
+            const eFull = node.id < 2 && countBlockCars(node.id, 'E') >= LINK_CAP - 1;
+            const wFull = node.id > 0 && countBlockCars(node.id, 'W') >= LINK_CAP - 1;
+            if (eFull && wFull) return true;
+          }
+
+          // Green-wave platoon hold
+          if (node.phase === 'EW' && node.platoonEta > 0) return false;
+        } else {
+          if (activeEV > 0) return false;
+          if (oppEV > 0) return true;
+        }
+
+        if (node.timeInGreen < 11.0) return false;
+        if (oppQ > 0 && node.emptyTime >= 2.0) return true;
+        if (oppQ === 0) return false;
+        if (mode === 'coordinated' && node.phase === 'NS' && node.platoonEta > 0 && node.timeInGreen >= 11.0) {
+          return true;
+        }
+
+        if (node.timeInGreen < 22.0) return false;
+        const aScore = activeQ + 0.25 * (node.phase === 'EW' ? m.ewWait : m.nsWait);
+        const oScore = oppQ + 0.25 * (node.phase === 'EW' ? m.nsWait : m.ewWait);
+        return oScore > aScore * 1.7 + 4.5;
+      }
+
+      function updateLamps() {
+        nodes.forEach((nd, i) => {
+          ['EW', 'NS'].forEach(pk => {
+            const st = nd.phase === pk ? nd.state : 'RED';
+            nodeLamps[i][pk].forEach(l => {
+              l.r.emissiveIntensity = (st === 'RED' || st === 'ALL_RED') ? 1.8 : 0.04;
+              l.y.emissiveIntensity = st === 'YELLOW' ? 1.8 : 0.04;
+              l.g.emissiveIntensity = st === 'GREEN' ? 1.9 : 0.04;
+            });
+          });
+          // Pulse ring for V2I alert
+          const ring = nodePulses[i];
+          if (nd.evAlertEta > 0) {
+            ring.material.color.setHex(0xef4444);
+            ring.material.opacity = 0.45 + 0.35 * Math.sin(simTime * 12);
+          } else if (nd.platoonEta > 0) {
+            ring.material.color.setHex(0x38bdf8);
+            ring.material.opacity = 0.35 + 0.2 * Math.sin(simTime * 8);
+          } else {
+            ring.material.opacity = 0.0;
+          }
+        });
+      }
+
+      function resetSim() {
+        captureControllerMetrics();
+        cars.forEach(c => scene.remove(c.meshObj.g));
+        cars = [];
+        simTime = 0;
+        stats = { exited: 0, waitSum: 0, evExited: 0, evWaitSum: 0, spillovers: 0 };
+        // Stagger starting phases so uncoordinated/fixed lights immediately show red-light mismatch
+        const initPhase = ['EW', 'NS', 'EW'];
+        const initTimer = [0.0, 14.0, 8.0];
+        nodes.forEach((n, i) => {
+          n.phase = initPhase[i];
+          n.state = 'GREEN';
+          n.timeInState = initTimer[i];
+          n.timeInGreen = initTimer[i];
+          n.emptyTime = 0;
+          n.evAlertEta = -1;
+          n.platoonEta = -1;
+        });
+
+        // Pre-load realistic queues at all 3 intersections + side avenues (no empty start!)
+        function placeAt(laneKey, x, z, dx, dz, rot, phase, nodeIdx, isEV = false) {
+          const m = createVehicleMesh(isEV, CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)]);
+          m.g.position.set(x, 0, z);
+          m.g.rotation.y = rot;
+          scene.add(m.g);
+          cars.push({
+            laneKey, phase, x, z, dx, dz, speed: isEV ? 10.0 : 6.8,
+            maxSpeed: isEV ? 11.2 : 7.6, isEmergency: isEV, waitTime: 0,
+            passedNode: [false, false, false],
+            meshObj: m, nodeIdx
+          });
+        }
+        // Main Eastbound & Westbound pre-loaded platoons
+        [-84, -76, -68, -60, -28, -20, 18, 26].forEach(x => placeAt('E', x, LANE_OFF, 1, 0, Math.PI / 2, 'EW', -1));
+        [82, 74, 66, 26, 18, -22].forEach(x => placeAt('W', x, -LANE_OFF, -1, 0, -Math.PI / 2, 'EW', -1));
+        // Pre-loaded N-S cross-street queues at I1, I2, I3
+        [20, 28, 36].forEach(z => placeAt('N0', NODE_XS[0] + LANE_OFF, z, 0, -1, Math.PI, 'NS', 0));
+        [-20, -28].forEach(z => placeAt('S0', NODE_XS[0] - LANE_OFF, z, 0, 1, 0, 'NS', 0));
+        [18, 26, 34].forEach(z => placeAt('N1', NODE_XS[1] + LANE_OFF, z, 0, -1, Math.PI, 'NS', 1));
+        [-18, -26].forEach(z => placeAt('S1', NODE_XS[1] - LANE_OFF, z, 0, 1, 0, 'NS', 1));
+        [20, 28].forEach(z => placeAt('N2', NODE_XS[2] + LANE_OFF, z, 0, -1, Math.PI, 'NS', 2));
+        [-20, -28, -36].forEach(z => placeAt('S2', NODE_XS[2] - LANE_OFF, z, 0, 1, 0, 'NS', 2));
+        // Ambient traffic on North & South side avenues
+        [-70, -30, 15, 55].forEach(x => placeAt('NE', x, -38 + 2.2, 1, 0, Math.PI / 2, 'SIDE', -1));
+        [68, 28, -14, -56].forEach(x => placeAt('SW', x, 38 - 2.2, -1, 0, -Math.PI / 2, 'SIDE', -1));
+
+        showToast('Pre-loaded rush hour with staggered phases (I1=EW, I2=NS, I3=EW)');
+      }
+
+      function captureControllerMetrics() {
+        controllerMetrics[mode] = {
+          avgWait: stats.exited ? stats.waitSum / stats.exited : 0,
+          exited: stats.exited,
+          time: simTime
+        };
+      }
+
+      function updateComparisonPanel() {
+        const rows = {
+          coordinated: document.getElementById('compare-coordinated'),
+          fixed: document.getElementById('compare-fixed')
+        };
+        Object.entries(rows).forEach(([key, el]) => {
+          const metric = controllerMetrics[key];
+          el.textContent = metric ? `${metric.avgWait.toFixed(1)}s / ${metric.exited} exited` : 'Run to record';
+        });
+      }
+
+      function updateSirenAudio(active) {
+        if (!sirenEnabled || !active) {
+          if (sirenGain && audioCtx) sirenGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+          return;
+        }
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          sirenOsc = audioCtx.createOscillator();
+          sirenGain = audioCtx.createGain();
+          sirenOsc.type = 'sine';
+          sirenGain.gain.value = 0;
+          sirenOsc.connect(sirenGain);
+          sirenGain.connect(audioCtx.destination);
+          sirenOsc.start();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const freq = 660 + 240 * Math.sin(simTime * 5.2);
+        sirenOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.04);
+        sirenGain.gain.setTargetAtTime(0.035, audioCtx.currentTime, 0.08);
+      }
+
+      function stepSim(rawDt) {
+        const dt = rawDt * simSpeed;
+        simTime += dt;
+
+        // Auto arrivals
+        const rates = { E: 0.26, W: 0.24, N0: 0.11, S0: 0.11, N1: 0.13, S1: 0.13, N2: 0.11, S2: 0.11, NE: 0.12, SW: 0.12 };
+        Object.keys(rates).forEach(k => {
+          spawnAcc[k] += rates[k] * dt;
+          if (spawnAcc[k] >= 1.0) {
+            if (spawnCar(k, false)) spawnAcc[k] -= 1.0;
+            else spawnAcc[k] = 0.85;
+          }
+        });
+
+        // Countdown V2I alerts
+        nodes.forEach(n => {
+          if (n.evAlertEta > 0) n.evAlertEta = Math.max(-1, n.evAlertEta - dt);
+          if (n.platoonEta > 0) n.platoonEta = Math.max(-1, n.platoonEta - dt);
+        });
+
+        // If player drives in Ambulance mode heading East, broadcast ahead!
+        if (mode === 'coordinated' && player.isEmergency) {
+          nodes.forEach(n => {
+            const dist = n.x - player.x;
+            if (dist > 0 && dist < 56 && Math.abs(player.z) < 8) {
+              n.evAlertEta = Math.max(n.evAlertEta, 4.0);
+            }
+          });
+        }
+
+        // Update signal nodes
+        nodes.forEach(n => {
+          const m = getNodeMetrics(n);
+          n.qCount = m.ewQ + m.nsQ;
+          if (n.state === 'GREEN') {
+            if (shouldSwitch(n, m, dt)) { n.state = 'YELLOW'; n.timeInState = 0; }
+            else { n.timeInState += dt; n.timeInGreen += dt; }
+          } else if (n.state === 'YELLOW') {
+            n.timeInState += dt;
+            if (n.timeInState >= YELLOW_S) { n.state = 'ALL_RED'; n.timeInState = 0; }
+          } else {
+            n.timeInState += dt;
+            if (n.timeInState >= ALL_RED_S) {
+              n.phase = n.phase === 'EW' ? 'NS' : 'EW';
+              n.state = 'GREEN'; n.timeInState = 0; n.timeInGreen = 0;
+            }
+          }
+        });
+        updateLamps();
+
+        // Move AI cars
+        for (let i = cars.length - 1; i >= 0; i--) {
+          const c = cars[i];
+          let target = c.maxSpeed;
+
+          // Check nearest upcoming intersection stop line
+          if (c.phase !== 'SIDE') nodes.forEach(n => {
+            if (c.phase === 'NS' && c.nodeIdx !== n.id) return;
+            if (c.passedNode[n.id]) return;
+
+            const dist = c.phase === 'EW' ? (n.x - c.x) * c.dx : (0 - c.z) * c.dz;
+            if (dist < STOP_DIST - 1.0) {
+              c.passedNode[n.id] = true;
+              // Broadcast downstream V2I handoff on arterial!
+              if (mode === 'coordinated' && c.phase === 'EW') {
+                const nextId = c.laneKey === 'E' ? n.id + 1 : n.id - 1;
+                if (nextId >= 0 && nextId <= 2) {
+                  if (c.isEmergency) nodes[nextId].evAlertEta = 6.5;
+                  else nodes[nextId].platoonEta = 4.5;
+                }
+              }
+              return;
+            }
+
+            const isGreen = n.phase === c.phase && n.state === 'GREEN';
+            const stopDist = dist - STOP_DIST;
+            if (!isGreen) {
+              if (stopDist <= 0.9 && stopDist > -2.5) target = 0;
+              else if (stopDist < 11.0 && stopDist > 0.9) target = Math.min(target, (stopDist / 11.0) * c.maxSpeed);
+            } else if (c.phase === 'EW' && stopDist <= 1.2 && stopDist > -1.0) {
+              // Real spillover check
+              if (c.laneKey === 'E' && n.id < 2 && countBlockCars(n.id, 'E') >= LINK_CAP) {
+                target = 0; stats.spillovers += 1;
+              }
+              if (c.laneKey === 'W' && n.id > 0 && countBlockCars(n.id, 'W') >= LINK_CAP) {
+                target = 0; stats.spillovers += 1;
+              }
+            }
+          });
+
+          // Car ahead spacing
+          for (let j = 0; j < cars.length; j++) {
+            if (i === j) continue;
+            const o = cars[j];
+            if (o.laneKey !== c.laneKey) continue;
+            const ahead = (o.x - c.x) * c.dx + (o.z - c.z) * c.dz;
+            if (ahead > 0 && ahead < CAR_GAP + 5.5) {
+              if (ahead <= CAR_GAP) target = 0;
+              else target = Math.min(target, o.speed * 0.85);
+            }
+          }
+
+          // Yield to player car
+          const pAhead = (player.x - c.x) * c.dx + (player.z - c.z) * c.dz;
+          const pLat = Math.abs((player.x - c.x) * -c.dz + (player.z - c.z) * c.dx);
+          if (pAhead > 0 && pAhead < CAR_GAP + 4 && pLat < 2.5) target = Math.min(target, pAhead <= CAR_GAP ? 0 : 2);
+
+          const acc = target > c.speed ? 10 : 19;
+          c.speed = c.speed < target ? Math.min(target, c.speed + acc * dt) : Math.max(target, c.speed - acc * dt);
+          c.x += c.dx * c.speed * dt;
+          c.z += c.dz * c.speed * dt;
+          c.meshObj.g.position.set(c.x, 0, c.z);
+
+          if (c.speed < 2.0) c.waitTime += dt;
+
+          if (c.isEmergency && c.meshObj.sr && c.meshObj.sb) {
+            const fl = Math.sin(simTime * 16) > 0;
+            c.meshObj.sr.material.emissiveIntensity = fl ? 2.5 : 0.08;
+            c.meshObj.sb.material.emissiveIntensity = fl ? 0.08 : 2.5;
+          }
+
+          if (Math.abs(c.x) > WORLD_X + 8 || Math.abs(c.z) > WORLD_Z + 8) {
+            stats.exited++;
+            stats.waitSum += c.waitTime;
+            if (c.isEmergency) { stats.evExited++; stats.evWaitSum += c.waitTime; }
+            scene.remove(c.meshObj.g);
+            cars.splice(i, 1);
+          }
+        }
+
+        // Player driving
+        const pMax = player.isEmergency ? 22 : 17;
+        if (keys.up) player.speed = Math.min(pMax, player.speed + 20 * rawDt);
+        else if (keys.down) player.speed = Math.max(-9, player.speed - 22 * rawDt);
+        else player.speed *= Math.max(0, 1 - 3.5 * rawDt);
+
+        if (Math.abs(player.speed) > 0.35) {
+          const td = player.speed >= 0 ? 1 : -1;
+          if (keys.left) player.angle += 2.1 * td * rawDt;
+          if (keys.right) player.angle -= 2.1 * td * rawDt;
+        }
+        const nextX = Math.max(-92, Math.min(92, player.x + Math.sin(player.angle) * player.speed * rawDt));
+        const nextZ = Math.max(-52, Math.min(52, player.z + Math.cos(player.angle) * player.speed * rawDt));
+        if (isOnRoad(nextX, nextZ)) {
+          player.x = nextX;
+          player.z = nextZ;
+        } else if (isOnRoad(nextX, player.z)) {
+          player.x = nextX;
+          player.speed *= 0.72;
+          showToast('Stay on the road — buildings are solid!');
+        } else if (isOnRoad(player.x, nextZ)) {
+          player.z = nextZ;
+          player.speed *= 0.72;
+          showToast('Stay on the road — buildings are solid!');
+        } else {
+          player.speed *= -0.2;
+          showToast('Stay on the road — buildings are solid!');
+        }
+        syncPlayer();
+
+        if (player.isEmergency) {
+          const fl = Math.sin(simTime * 18) > 0;
+          player.evM.sr.material.emissiveIntensity = fl ? 2.6 : 0.08;
+          player.evM.sb.material.emissiveIntensity = fl ? 0.08 : 2.6;
+        }
+
+        // HUD Update
+        let anyEVAlert = false, anyPlatoon = false;
+        nodes.forEach((n, i) => {
+          document.getElementById(`st-${i}`).textContent = `${n.phase === 'EW' ? 'E-W' : 'N-S'} ${n.state.replace('_', ' ')}`;
+          document.getElementById(`q-${i}`).textContent = `Q:${n.qCount}`;
+          const lamp = document.getElementById(`lamp-${i}`);
+          lamp.style.background = n.state === 'GREEN' ? '#10b981' : n.state === 'YELLOW' ? '#f59e0b' : '#ef4444';
+          if (n.evAlertEta > 0) anyEVAlert = true;
+          if (n.platoonEta > 0) anyPlatoon = true;
+        });
+
+        const badge = document.getElementById('v2i-badge');
+        if (mode !== 'coordinated') {
+          badge.textContent = mode === 'fixed' ? 'MODE: UNCOORDINATED FIXED' : 'MODE: LOCAL ADAPTIVE ONLY';
+          badge.classList.remove('ev');
+        } else if (anyEVAlert) {
+          badge.textContent = 'V2I: CASCADING EV CORRIDOR';
+          badge.classList.add('ev');
+        } else if (anyPlatoon) {
+          badge.textContent = 'V2I: GREEN-WAVE PLATOON HANDOFF';
+          badge.classList.remove('ev');
+        } else {
+          badge.textContent = 'V2I: MONITORING CORRIDOR';
+          badge.classList.remove('ev');
+        }
+
+        document.getElementById('m-wait').textContent = stats.exited > 0 ? `${(stats.waitSum / stats.exited).toFixed(1)}s` : '0.0s';
+        document.getElementById('m-ev-wait').textContent = stats.evExited > 0 ? `${(stats.evWaitSum / stats.evExited).toFixed(1)}s` : '—';
+        document.getElementById('m-exited').textContent = stats.exited;
+        document.getElementById('m-spill').textContent = Math.floor(stats.spillovers / 15);
+      }
+
+      // ============================================================
+      // 5. CAMERA & UI WIRING
+      // ============================================================
+      function toggleCam() {
+        camMode = camMode === 'map' ? 'chase' : camMode === 'chase' ? 'avenue' : camMode === 'avenue' ? 'driver' : 'map';
+        const labels = { map: 'Cam: City Map', chase: 'Cam: Chase 3D', avenue: 'Cam: Avenue', driver: 'Cam: Driver POV' };
+        document.getElementById('btn-cam').textContent = labels[camMode];
+      }
+
+      function updateCamera(dt) {
+        if (camMode === 'map') {
+          camera.position.lerp(new THREE.Vector3(0, 108, 102), Math.min(1, dt * 4));
+          camera.lookAt(0, 0, 0);
+        } else if (camMode === 'avenue') {
+          camera.position.lerp(new THREE.Vector3(-88, 22, 26), Math.min(1, dt * 4));
+          camera.lookAt(18, 2, 0);
+        } else if (camMode === 'chase') {
+          const tx = player.x - Math.sin(player.angle) * 16;
+          const tz = player.z - Math.cos(player.angle) * 16;
+          camera.position.lerp(new THREE.Vector3(tx, 8, tz), Math.min(1, dt * 6));
+          camera.lookAt(player.x + Math.sin(player.angle) * 10, 1.5, player.z + Math.cos(player.angle) * 10);
+        } else {
+          camera.position.lerp(new THREE.Vector3(
+            player.x + Math.sin(player.angle) * 0.7,
+            player.isEmergency ? 2.55 : 2.05,
+            player.z + Math.cos(player.angle) * 0.7
+          ), Math.min(1, dt * 8));
+          camera.lookAt(
+            player.x + Math.sin(player.angle) * 30,
+            1.5,
+            player.z + Math.cos(player.angle) * 30
+          );
+        }
+      }
+
+      document.querySelectorAll('#ctrl-group .btn').forEach(b => {
+        b.addEventListener('click', () => {
+          captureControllerMetrics();
+          document.querySelectorAll('#ctrl-group .btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          mode = b.dataset.mode;
+          showToast(`Mode: ${b.textContent}`);
+          updateComparisonPanel();
+        });
+      });
+
+      document.getElementById('btn-compare').addEventListener('click', () => {
+        updateComparisonPanel();
+        document.getElementById('compare-panel').classList.toggle('show');
+      });
+      document.getElementById('btn-compare-close').addEventListener('click', () => {
+        document.getElementById('compare-panel').classList.remove('show');
+      });
+
+      document.getElementById('btn-cam').addEventListener('click', toggleCam);
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        sirenEnabled = !sirenEnabled;
+        const btn = document.getElementById('btn-sound');
+        btn.textContent = sirenEnabled ? 'Siren: On' : 'Siren: Off';
+        btn.classList.toggle('active-blue', sirenEnabled);
+        updateSirenAudio(player.isEmergency);
+      });
+      document.getElementById('btn-player-ev').addEventListener('click', togglePlayerEV);
+      document.getElementById('btn-reset-car').addEventListener('click', resetCar);
+      document.getElementById('btn-reset-sim').addEventListener('click', resetSim);
+      document.getElementById('btn-collapse').addEventListener('click', () => {
+        const hud = document.getElementById('hud');
+        hud.classList.toggle('collapsed');
+        document.getElementById('btn-collapse').textContent = hud.classList.contains('collapsed') ? 'Show' : 'Hide';
+      });
+
+      document.getElementById('btn-burst-e').addEventListener('click', () => {
+        for (let i = 0; i < 6; i++) setTimeout(() => spawnCar('E', false), i * 320);
+        showToast('Eastbound platoon entering I1');
+      });
+      document.getElementById('btn-burst-ns').addEventListener('click', () => {
+        ['N0', 'S1', 'N2', 'S0'].forEach((k, idx) => setTimeout(() => spawnCar(k, false), idx * 250));
+        showToast('Cross-street bursts added');
+      });
+      document.getElementById('btn-ev-corridor').addEventListener('click', () => {
+        spawnCar('E', true);
+        showToast('Ambulance dispatched West → East (I1 → I2 → I3 → Hospital)');
+      });
+      document.getElementById('btn-speed').addEventListener('click', () => {
+        simSpeed = simSpeed === 1 ? 2 : simSpeed === 2 ? 3 : 1;
+        document.getElementById('btn-speed').textContent = `Speed: ${simSpeed}×`;
+      });
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        paused = !paused;
+        document.getElementById('btn-pause').textContent = paused ? 'Resume' : 'Pause';
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      resetSim();
+      syncPlayer();
+      let lastTs = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        if (!paused) stepSim(dt);
+        updateSirenAudio(!paused && player.isEmergency);
+        updateCamera(dt);
+        renderer.render(scene, camera);
+      }
+      window.onload = () => requestAnimationFrame(animate);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const ms = document.getElementById('map-switcher');
+      if (ms) {
+        ms.addEventListener('change', function () {
+          if (this.value) window.location.href = this.value;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

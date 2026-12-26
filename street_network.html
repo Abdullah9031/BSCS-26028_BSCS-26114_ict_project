@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Urban Street Network • Dynamic Traffic Signal Simulator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="traffic_policy.js"></script>
+  <script src="uniform_features.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #e2e8f0; color: #0f172a;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+      color: #0f172a;
+    }
+
+    .top-bar {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 30;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 10px #38bdf8; }
+    .brand h1 { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .pill-group { display: inline-flex; background: #e2e8f0; padding: 3px; border-radius: 9px; border: 1px solid rgba(15,23,42,0.12); }
+
+    .btn, select {
+      appearance: none; border: 1px solid rgba(15,23,42,0.18);
+      background: #f8fafc; color: #0f172a;
+      font-size: 11.5px; font-weight: 600; padding: 5px 9px; border-radius: 8px;
+      cursor: pointer; transition: all 0.15s ease; white-space: nowrap;
+    }
+    .btn:hover, select:hover { background: #e2e8f0; }
+    .btn.active-green { background: #059669; border-color: #10b981; color: #fff; }
+    .btn.active-blue { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn.active-ev { background: #dc2626; border-color: #ef4444; color: #fff; }
+    .btn.active-amber { background: #d97706; border-color: #f59e0b; color: #fff; }
+
+    .split-divider {
+      position: fixed; top: 0; bottom: 0; left: 50%; width: 2px;
+      background: rgba(56, 189, 248, 0.55); z-index: 15; pointer-events: none;
+    }
+    .side-badge {
+      position: fixed; top: 64px; z-index: 20; padding: 5px 10px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.02em; pointer-events: none;
+    }
+    .side-left { left: 12px; border-left: 3px solid #f59e0b; }
+    .side-right { left: calc(50% + 12px); border-left: 3px solid #10b981; }
+    .side-sub { font-size: 9.5px; font-weight: 500; color: #475569; }
+
+    .timer-panel {
+      position: fixed; top: 64px; right: 12px; z-index: 22;
+      padding: 8px 12px; min-width: 196px; pointer-events: none;
+    }
+    .timer-head { font-size: 10.5px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
+    .timer-row { display: flex; justify-content: space-between; font-size: 11.5px; margin: 2px 0; }
+    .t-fixed { color: #b45309; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .t-adapt { color: #047857; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .t-diff { font-size: 10px; color: #475569; margin-top: 4px; border-top: 1px solid rgba(15,23,42,0.12); padding-top: 3px; }
+
+    .sign-legend {
+      position: fixed; bottom: 60px; left: 12px; z-index: 20;
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 9px; font-size: 10.5px;
+      pointer-events: none;
+    }
+    .sign-chip { display: inline-flex; align-items: center; gap: 4px; color: #1e293b; font-weight: 600; }
+    .swatch { width: 10px; height: 4px; border-radius: 2px; display: inline-block; }
+
+    .minimap-wrap {
+      position: fixed; bottom: 60px; right: 12px; z-index: 22;
+      padding: 6px; cursor: pointer; transition: transform 0.15s ease;
+    }
+    .minimap-wrap:hover { transform: scale(1.03); }
+    .minimap-title { font-size: 9.5px; font-weight: 700; color: #334155; text-align: center; margin-bottom: 4px; }
+    #minimap { display: block; border-radius: 7px; border: 1px solid rgba(148,163,184,0.3); }
+
+    .bottom-strip {
+      position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 20;
+      display: flex; justify-content: space-between; gap: 10px; pointer-events: none;
+    }
+    .stat-bar {
+      display: flex; gap: 14px; padding: 6px 12px; font-size: 11px;
+      pointer-events: auto;
+    }
+    .stat-item span { display: block; font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-item strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+    .drive-hint {
+      position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 21;
+      padding: 5px 12px; font-size: 11px; display: none; pointer-events: none; white-space: nowrap;
+    }
+    .drive-hint.show { display: block; }
+    .kbd {
+      display: inline-block; padding: 1px 5px; margin: 0 2px;
+      background: #e2e8f0; border: 1px solid #94a3b8; color: #0f172a;
+      border-radius: 4px; font-size: 10px; font-weight: 700;
+    }
+
+    .touch-pad {
+      position: fixed; bottom: 100px; left: 14px; z-index: 25;
+      display: none; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 42px); gap: 4px;
+    }
+    .touch-pad.show { display: grid; }
+    .pad-btn {
+      background: rgba(15,23,42,0.82); color: #f8fafc; border: 1px solid rgba(148,163,184,0.35);
+      border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .pad-btn:active { background: #0284c7; }
+    .pad-empty { pointer-events: none; }
+
+    .collision-toast {
+      position: fixed; top: 112px; left: 50%; transform: translateX(-50%); z-index: 35;
+      padding: 4px 12px; font-size: 11px; font-weight: 700; color: #fecaca;
+      background: rgba(153, 27, 27, 0.9); border: 1px solid #ef4444; border-radius: 8px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .collision-toast.show { opacity: 1; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(2,6,23,0.72);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .map-modal { width: min(500px, 96vw); padding: 14px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .modal-head h2 { font-size: 15px; font-weight: 700; }
+    .modal-sub { font-size: 11px; color: #475569; margin-bottom: 10px; line-height: 1.4; }
+    #big-map { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid rgba(148,163,184,0.3); cursor: crosshair; }
+    .pick-status { display: flex; justify-content: space-between; font-size: 11.5px; margin: 9px 0; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    @media (max-width: 780px) {
+      .side-badge { top: 96px; font-size: 9.5px; padding: 4px 7px; }
+      .timer-panel { top: 96px; min-width: 150px; padding: 6px 8px; }
+      .sign-legend { display: none; }
+      .minimap-wrap { bottom: 56px; right: 8px; }
+      #minimap { width: 116px; height: 116px; }
+      .brand h1 { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="split-divider" id="split-divider"></div>
+  <div class="collision-toast" id="col-toast">Solid curb / roundabout center — stay on the road!</div>
+
+  <header class="top-bar glass">
+    <div class="brand">
+      <div class="dot"></div>
+      <h1>Urban Street Network</h1>
+    </div>
+
+    <div class="pill-group">
+      <button class="btn active-green" id="view-race">Side-by-Side Race</button>
+      <button class="btn" id="view-drive">Drive 3D</button>
+    </div>
+
+    <div class="controls-row">
+      <select id="map-switcher" aria-label="Switch Map" title="Switch Simulator Map">
+        <option value="index.html">Map: Single Intersection (Main)</option>
+        <option value="corridor.html">Map: 3-Intersection Corridor</option>
+        <option value="city_race.html">Map: City Race 3×3</option>
+        <option value="metro_map.html">Map: Metro 4×4 (Curvy + Bays)</option>
+        <option value="street_network.html" selected>Map: Urban Street Network</option>
+        <option value="coastal_harbor.html">Map: Coastal Harbor & Bridges</option>
+        <option value="alpine_valley.html">Map: Alpine Valley & River Pass</option>
+      </select>
+      <select id="scenario-sel" aria-label="Traffic Scenario">
+        <option value="arterial_rush">Arterial Rush</option>
+        <option value="side_streets">Heavy Side Streets</option>
+        <option value="balanced">Balanced Network</option>
+        <option value="emergency_wave">Emergency Rush</option>
+      </select>
+      <button class="btn active-blue" id="btn-open-map">Open Map / Route</button>
+      <button class="btn" id="btn-cam">Cam: Overhead (C)</button>
+      <button class="btn" id="btn-ev-mode">Mode: Car (E)</button>
+      <button class="btn" id="btn-siren">Siren: Off</button>
+      <button class="btn" id="btn-speed">1×</button>
+      <button class="btn active-green" id="btn-restart">Restart</button>
+      <button class="btn" id="btn-pause">Pause</button>
+    </div>
+  </header>
+
+  <div class="side-badge side-left glass" id="badge-left">
+    <div>FIXED TIMER (60s)</div>
+    <div class="side-sub">All Roads • Uncoordinated</div>
+  </div>
+  <div class="side-badge side-right glass" id="badge-right">
+    <div>ADAPTIVE + EV PREEMPTION</div>
+    <div class="side-sub">Green Wave • Dynamic Routing</div>
+  </div>
+
+  <aside class="timer-panel glass">
+    <div class="timer-head" id="timer-dest">Route: N1 → N19</div>
+    <div class="timer-row"><span>Fixed Timer</span><span class="t-fixed" id="t-fixed">0.0s</span></div>
+    <div class="timer-row"><span>Adaptive + EV</span><span class="t-adapt" id="t-adapt">0.0s</span></div>
+    <div class="t-diff" id="t-diff">Following connected street graph...</div>
+  </aside>
+
+  <div class="sign-legend glass">
+    <span class="sign-chip"><i class="swatch" style="background:#1e293b"></i>Main Arterial</span>
+    <span class="sign-chip"><i class="swatch" style="background:#475569"></i>Collector</span>
+    <span class="sign-chip"><i class="swatch" style="background:#64748b"></i>Side Street</span>
+    <span class="sign-chip"><i class="swatch" style="background:#7c3aed"></i>Roundabout</span>
+  </div>
+
+  <div class="drive-hint glass" id="drive-hint">
+    Drive: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / Arrows •
+    Ambulance: <span class="kbd">E</span> • Cam: <span class="kbd">C</span> • Reset: <span class="kbd">R</span>
+  </div>
+  <div class="touch-pad" id="touch-pad">
+    <div class="pad-empty"></div><button class="pad-btn" data-key="up">▲</button><div class="pad-empty"></div>
+    <button class="pad-btn" data-key="left">◄</button><button class="pad-btn" data-key="down">▼</button><button class="pad-btn" data-key="right">►</button>
+  </div>
+
+  <aside class="minimap-wrap glass" id="minimap-card" title="Click to open street map & pick any Start / End node">
+    <div class="minimap-title">Street Map • Click to Route</div>
+    <canvas id="minimap" width="156" height="156"></canvas>
+  </aside>
+
+  <div class="modal-backdrop" id="map-modal">
+    <div class="map-modal glass">
+      <div class="modal-head">
+        <h2>Street Network Route Planner</h2>
+        <button class="btn" id="btn-close-map">Close</button>
+      </div>
+      <div class="modal-sub">
+        Click any junction <strong>N1–N20</strong>. The shortest path uses <strong>all connected roads</strong> — curved arterials, collectors, side lanes, and roundabouts (no landscape labels).
+      </div>
+      <canvas id="big-map" width="460" height="460"></canvas>
+      <div class="pick-status">
+        <span>Start: <strong id="pick-start" style="color:#34d399">N1</strong></span>
+        <span>End: <strong id="pick-end" style="color:#f87171">N19</strong></span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-clear-pick">Pick Again</button>
+        <button class="btn active-green" id="btn-apply-route">Apply Route &amp; Start</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bottom-strip">
+    <div class="stat-bar glass" id="bar-fixed">
+      <div class="stat-item"><span>Avg Wait</span><strong id="f-wait">0.0s</strong></div>
+      <div class="stat-item"><span>Queued</span><strong id="f-q">0</strong></div>
+      <div class="stat-item"><span>Active Cars</span><strong id="f-cars">0</strong></div>
+      <div class="stat-item"><span>Trips</span><strong id="f-exit">0</strong></div>
+    </div>
+    <div class="stat-bar glass" id="bar-adapt">
+      <div class="stat-item"><span>Avg Wait</span><strong id="a-wait" style="color:#047857">0.0s</strong></div>
+      <div class="stat-item"><span>Queued</span><strong id="a-q" style="color:#047857">0</strong></div>
+      <div class="stat-item"><span>Active Cars</span><strong id="a-cars" style="color:#047857">0</strong></div>
+      <div class="stat-item"><span>Trips</span><strong id="a-exit" style="color:#047857">0</strong></div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. UNLABELED REAL-CITY STYLE INTERCONNECTED ROAD GRAPH (20 NODES)
+      //    Zero landscape labels, zero POI names — pure curved roads,
+      //    angled collectors, side lanes, T-junctions & 2 roundabouts.
+      // ============================================================
+      const NODES = [
+        // West / NW sector
+        { id: 0,  x: -102, z:  46, type: 'signal' },     // N1: SW Main Entry
+        { id: 1,  x:  -62, z:  40, type: 'signal' },     // N2
+        { id: 2,  x:  -18, z:  34, type: 'roundabout' }, // N3: Central-West Rotary
+        { id: 3,  x:   38, z:  30, type: 'signal' },     // N4: Main Junction (E-W meets N-S)
+        { id: 4,  x:   84, z:  42, type: 'signal' },     // N5: SE Arterial bend
+        { id: 5,  x:  106, z:  20, type: 'signal' },     // N6: East Exit
+
+        // South angled residential branches (echoing fan-like side roads)
+        { id: 6,  x:  -88, z:  98, type: 'signal' },     // N7
+        { id: 7,  x:  -46, z: 102, type: 'signal' },     // N8
+        { id: 8,  x:   -6, z:  96, type: 'signal' },     // N9
+        { id: 9,  x:   46, z:  94, type: 'signal' },     // N10
+
+        // Middle curved collector streets & tight cross-lanes
+        { id: 10, x:  -96, z:  -6, type: 'signal' },     // N11
+        { id: 11, x:  -52, z: -12, type: 'signal' },     // N12
+        { id: 12, x:   -4, z:  -6, type: 'signal' },     // N13
+        { id: 13, x:   48, z: -18, type: 'signal' },     // N14: East Arterial bend
+        { id: 14, x:   94, z: -22, type: 'signal' },     // N15
+
+        // North winding collectors & NE curved arterial
+        { id: 15, x:  -82, z: -64, type: 'signal' },     // N16
+        { id: 16, x:  -38, z: -72, type: 'signal' },     // N17
+        { id: 17, x:    8, z: -62, type: 'roundabout' }, // N18: North Rotary
+        { id: 18, x:   58, z: -76, type: 'signal' },     // N19: NE Arterial Curve
+        { id: 19, x:  100, z: -88, type: 'signal' }      // N20: Far NE Connector
+      ];
+
+      // Edges: [a, b, kind, midControlOffset]
+      // kind: 'arterial' (wide primary road), 'collector' (medium curved), 'side' (neighborhood lane)
+      // mid: optional [dx, dz] perpendicular/free curve bend so roads feel naturally organic!
+      const EDGE_DEFS = [
+        // Primary E-W curved arterial backbone
+        [0, 1, 'arterial', [0, 3]],
+        [1, 2, 'arterial', [2, -2]],
+        [2, 3, 'arterial', [0, -4]],
+        [3, 4, 'arterial', [2, 6]],
+        [4, 5, 'arterial', [4, 2]],
+
+        // Primary N-S / NE curved arterial backbone
+        [3, 13, 'arterial', [5, 0]],
+        [13, 18, 'arterial', [4, -3]],
+        [18, 19, 'arterial', [0, -6]],
+
+        // Secondary curved collectors (cross-district)
+        [10, 11, 'collector', [0, -5]],
+        [11, 12, 'collector', [2, 5]],
+        [12, 13, 'collector', [0, -4]],
+        [13, 14, 'collector', [2, 4]],
+
+        [15, 16, 'collector', [-2, -6]],
+        [16, 17, 'collector', [2, 4]],
+        [17, 18, 'collector', [-2, -5]],
+        [18, 19, 'collector', [0, 4]],
+
+        // North-South & angled neighborhood side streets
+        [0, 10, 'side', [-4, 0]],
+        [10, 15, 'side', [-6, 0]],
+        [1, 11, 'side', [4, 0]],
+        [11, 16, 'side', [-4, 0]],
+        [2, 12, 'side', [5, 0]],
+        [12, 17, 'side', [-3, 0]],
+        [4, 14, 'side', [5, 0]],
+        [14, 19, 'side', [6, 0]],
+
+        // Diagonal cross-links (real neighborhood feel!)
+        [1, 12, 'side', [-2, 4]],
+        [11, 2, 'side', [3, -2]],
+        [12, 3, 'side', [4, 2]],
+        [16, 12, 'side', [-3, 2]],
+        [17, 13, 'side', [3, -3]],
+        [5, 14, 'collector', [5, 0]],
+
+        // South fan-shaped neighborhood streets (no dead ends!)
+        [0, 6, 'collector', [-6, 0]],
+        [6, 7, 'side', [0, 4]],
+        [7, 8, 'side', [0, -3]],
+        [8, 9, 'side', [0, 4]],
+        [9, 4, 'collector', [6, 2]],
+        [1, 7, 'side', [-4, 0]],
+        [2, 8, 'side', [5, 0]],
+        [3, 9, 'side', [-3, 0]]
+      ];
+
+      // Build CatmullRom curves & adjacency graph
+      const EDGES = EDGE_DEFS.map((def, idx) => {
+        const [a, b, kind, bend] = def;
+        const na = NODES[a], nb = NODES[b];
+        const mx = (na.x + nb.x) / 2 + (bend ? bend[0] : 0);
+        const mz = (na.z + nb.z) / 2 + (bend ? bend[1] : 0);
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(na.x, 0, na.z),
+          new THREE.Vector3(mx, 0, mz),
+          new THREE.Vector3(nb.x, 0, nb.z)
+        ]);
+        const width = kind === 'arterial' ? 11.4 : kind === 'collector' ? 8.4 : 6.4;
+        const length = curve.getLength();
+        const samples = [];
+        const sCount = 24;
+        for (let i = 0; i <= sCount; i++) {
+          const p = curve.getPointAt(i / sCount);
+          samples.push([p.x, p.z]);
+        }
+        return { idx, a, b, kind, width, length, curve, samples };
+      });
+
+      const ADJ = NODES.map(() => []);
+      EDGES.forEach(e => {
+        ADJ[e.a].push({ to: e.b, edge: e, dir: 1 });
+        ADJ[e.b].push({ to: e.a, edge: e, dir: -1 });
+      });
+
+      // Exact Dijkstra shortest path over ALL connected curved roads!
+      function findShortestPath(startIdx, endIdx) {
+        if (startIdx === endIdx) return { nodes: [startIdx], edges: [] };
+        const dist = NODES.map(() => Infinity);
+        const prev = NODES.map(() => null);
+        const visited = NODES.map(() => false);
+        dist[startIdx] = 0;
+
+        for (let step = 0; step < NODES.length; step++) {
+          let u = -1, best = Infinity;
+          for (let i = 0; i < NODES.length; i++) {
+            if (!visited[i] && dist[i] < best) { best = dist[i]; u = i; }
+          }
+          if (u === -1 || u === endIdx) break;
+          visited[u] = true;
+          for (const adj of ADJ[u]) {
+            // Slight preference for arterials so routes look realistic while still using side streets!
+            const wMult = adj.edge.kind === 'arterial' ? 0.88 : adj.edge.kind === 'collector' ? 1.0 : 1.08;
+            const alt = dist[u] + adj.edge.length * wMult;
+            if (alt < dist[adj.to]) {
+              dist[adj.to] = alt;
+              prev[adj.to] = { u, edge: adj.edge, dir: adj.dir };
+            }
+          }
+        }
+        const edges = [];
+        const nodes = [endIdx];
+        let cur = endIdx;
+        while (prev[cur]) {
+          edges.unshift({ edge: prev[cur].edge, dir: prev[cur].dir, from: prev[cur].u, to: cur });
+          cur = prev[cur].u;
+          nodes.unshift(cur);
+        }
+        return { nodes, edges };
+      }
+
+      // Flatten a node-edge route into smooth world-space polyline points
+      function routeToPoints(route) {
+        const pts = [];
+        route.edges.forEach((seg, si) => {
+          const steps = 16;
+          for (let i = (si === 0 ? 0 : 1); i <= steps; i++) {
+            const t = seg.dir === 1 ? i / steps : 1 - i / steps;
+            const p = seg.edge.curve.getPointAt(t);
+            pts.push([p.x, p.z, seg.to]);
+          }
+        });
+        if (!pts.length) pts.push([NODES[0].x, NODES[0].z, 0]);
+        return pts;
+      }
+
+      // Distance from a point to ANY road edge polyline (guarantees buildings NEVER touch roads!)
+      function minDistToAnyRoad(px, pz) {
+        let best = Infinity;
+        for (const e of EDGES) {
+          const hw = e.width / 2;
+          for (let i = 0; i < e.samples.length - 1; i++) {
+            const [ax, az] = e.samples[i];
+            const [bx, bz] = e.samples[i + 1];
+            const vx = bx - ax, vz = bz - az;
+            const len2 = vx * vx + vz * vz || 1;
+            const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / len2));
+            const cx = ax + vx * t, cz = az + vz * t;
+            const d = Math.hypot(px - cx, pz - cz) - hw;
+            if (d < best) best = d;
+          }
+        }
+        for (const n of NODES) {
+          const r = n.type === 'roundabout' ? 12.2 : 8.0;
+          const d = Math.hypot(px - n.x, pz - n.z) - r;
+          if (d < best) best = d;
+        }
+        return best;
+      }
+
+      // Generate deterministic, GUARANTEED-CLEAR building blocks (zero road overlaps!)
+      const BUILDING_DATA = [];
+      (function generateClearBuildings() {
+        let seed = 4207;
+        const sr = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        for (let gx = -114; gx <= 114; gx += 15) {
+          for (let gz = -102; gz <= 114; gz += 15) {
+            const bx = gx + (sr() - 0.5) * 4.5;
+            const bz = gz + (sr() - 0.5) * 4.5;
+            const w = 6.5 + sr() * 5.2;
+            const d = 6.5 + sr() * 5.2;
+            const halfDiag = Math.hypot(w / 2, d / 2);
+            // Require generous clearance from EVERY road edge & roundabout!
+            if (minDistToAnyRoad(bx, bz) < halfDiag + 3.2) continue;
+            // Ensure no overlap with previously placed buildings
+            let overlap = false;
+            for (const o of BUILDING_DATA) {
+              if (Math.abs(bx - o.x) < (w + o.w) / 2 + 1.8 && Math.abs(bz - o.z) < (d + o.d) / 2 + 1.8) {
+                overlap = true; break;
+              }
+            }
+            if (overlap) continue;
+            const h = 7 + sr() * 17;
+            BUILDING_DATA.push({
+              x: bx, z: bz, w, d, h,
+              minX: bx - w / 2, maxX: bx + w / 2,
+              minZ: bz - d / 2, maxZ: bz + d / 2
+            });
+          }
+        }
+      })();
+
+      // ============================================================
+      // 2. STATE & TEXTURES
+      // ============================================================
+      const CAR_PALETTE = [0x38bdf8, 0xf97316, 0xa78bfa, 0x22c55e, 0xeab308, 0xec4899, 0x94a3b8, 0x06b6d4, 0xf43f5e];
+      let startNodeIdx = 0;  // N1
+      let endNodeIdx = 18;   // N19
+      let activeRoute = findShortestPath(startNodeIdx, endNodeIdx);
+      let activeRoutePts = routeToPoints(activeRoute);
+      let pickStartIdx = startNodeIdx, pickEndIdx = endNodeIdx, nextPickIsStart = true;
+
+      let viewMode = 'race';
+      let camMode = 'overhead';
+      let currentScenario = 'arterial_rush';
+      let isEVMode = false;
+      let sirenOn = false;
+      let simSpeed = 1;
+      let paused = false;
+      let simTime = 0;
+      let colToastTimer = 0;
+
+      function makeWindowTex() {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#e2e8f0'; g.fillRect(0, 0, 128, 128);
+        for (let y = 8; y < 120; y += 18) {
+          for (let x = 8; x < 120; x += 18) {
+            g.fillStyle = Math.random() > 0.25 ? '#64748b' : '#93c5fd';
+            g.globalAlpha = 0.78; g.fillRect(x, y, 10, 11);
+          }
+        }
+        return new THREE.CanvasTexture(c);
+      }
+      const winTex = makeWindowTex();
+
+      function makeAsphaltTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#253041'; g.fillRect(0, 0, 256, 256);
+        let s = 1337;
+        const sr = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+        for (let i = 0; i < 6500; i++) {
+          const x = sr() * 256, y = sr() * 256, sz = 1 + sr() * 1.8;
+          const v = 26 + Math.floor(sr() * 38);
+          g.fillStyle = `rgb(${v},${v + 6},${v + 15})`;
+          g.fillRect(x, y, sz, sz);
+        }
+        // Subtle dual tire-wear tracks
+        g.fillStyle = 'rgba(12, 18, 28, 0.22)';
+        g.fillRect(54, 0, 28, 256); g.fillRect(174, 0, 28, 256);
+        // Subtle white shoulder lines on road edges
+        g.fillStyle = 'rgba(241, 245, 249, 0.7)';
+        g.fillRect(5, 0, 4, 256); g.fillRect(247, 0, 4, 256);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function makePavementTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        // Rich warm sage-and-sandstone urban ground (zero flat white!)
+        g.fillStyle = '#8fa883'; g.fillRect(0, 0, 256, 256);
+        let s = 9001;
+        const sr = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+        // Soft mottled grass & warm earth patches
+        for (let i = 0; i < 42; i++) {
+          g.fillStyle = i % 3 === 0 ? 'rgba(194, 178, 146, 0.34)' : 'rgba(95, 133, 86, 0.36)';
+          g.beginPath(); g.arc(sr() * 256, sr() * 256, 12 + sr() * 28, 0, Math.PI * 2); g.fill();
+        }
+        // Crisp visible organic grain noise
+        for (let i = 0; i < 9500; i++) {
+          const x = sr() * 256, y = sr() * 256, sz = 1 + sr() * 2;
+          const pick = sr();
+          g.fillStyle = pick > 0.66 ? 'rgba(218, 210, 184, 0.45)' : pick > 0.33 ? 'rgba(72, 102, 68, 0.48)' : 'rgba(116, 138, 96, 0.42)';
+          g.fillRect(x, y, sz, sz);
+        }
+        // Subtle urban plot lines
+        g.strokeStyle = 'rgba(71, 85, 105, 0.22)'; g.lineWidth = 1.5;
+        for (let p = 0; p <= 256; p += 64) {
+          g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 256); g.stroke();
+          g.beginPath(); g.moveTo(0, p); g.lineTo(256, p); g.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(22, 22);
+        return tex;
+      }
+
+      function makeCobbleTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#cbd5e1'; g.fillRect(0, 0, 256, 256);
+        for (let row = 0; row < 16; row++) {
+          const y = row * 16, off = (row % 2) * 16;
+          for (let col = -1; col < 9; col++) {
+            const x = col * 32 + off;
+            const shade = 216 + ((row * 7 + col * 11) % 24);
+            g.fillStyle = `rgb(${shade - 4},${shade},${shade + 6})`;
+            g.fillRect(x + 1.5, y + 1.5, 29, 13);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        return tex;
+      }
+
+      const asphaltTex = makeAsphaltTex();
+      const pavementTex = makePavementTex();
+      const cobbleTex = makeCobbleTex();
+
+      // ============================================================
+      // 3. THREE.JS RENDERER & VEHICLES
+      // ============================================================
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.setScissorTest(true);
+      document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+      const camLeft = new THREE.PerspectiveCamera(46, 1, 0.4, 620);
+      const camRight = new THREE.PerspectiveCamera(46, 1, 0.4, 620);
+      const camFull = new THREE.PerspectiveCamera(50, 1, 0.4, 620);
+
+      function buildVehicle(colorHex, isEV, addRing) {
+        const g = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: isEV ? 0xf8fafc : colorHex, roughness: 0.28, metalness: 0.42 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.95 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
+
+        const len = isEV ? 4.8 : 4.1;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.56, len), bodyMat);
+        base.position.y = 0.52; g.add(base);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(1.82, isEV ? 1.12 : 0.64, isEV ? 3.3 : 2.05), bodyMat);
+        cab.position.set(0, isEV ? 1.34 : 1.08, isEV ? -0.3 : -0.15); g.add(cab);
+        const ws = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.42, 0.08), glassMat);
+        ws.position.set(0, isEV ? 1.38 : 1.1, isEV ? 1.36 : 0.9); g.add(ws);
+        const sWin = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.34, isEV ? 1.25 : 1.65), glassMat);
+        sWin.position.set(0, isEV ? 1.42 : 1.1, isEV ? 0.58 : -0.15); g.add(sWin);
+
+        const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        [-0.68, 0.68].forEach(lx => {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 0.08), hlMat); hl.position.set(lx, 0.56, len / 2 + 0.02); g.add(hl);
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.15, 0.08), tlMat); tl.position.set(lx, 0.56, -len / 2 - 0.02); g.add(tl);
+        });
+        [[-1.02, 1.32], [1.02, 1.32], [-1.02, -1.32], [1.02, -1.32]].forEach(([wx, wz]) => {
+          const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.25, 10), tireMat);
+          tire.rotation.z = Math.PI / 2; tire.position.set(wx, 0.34, wz); g.add(tire);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.27, 8), rimMat);
+          rim.rotation.z = Math.PI / 2; rim.position.set(wx, 0.34, wz); g.add(rim);
+        });
+        const fB = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.18, 0.2), darkMat); fB.position.set(0, 0.35, len / 2 + 0.03); g.add(fB);
+
+        let barR = null, barB = null;
+        if (isEV) {
+          const redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+          const st = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.18, 4.35), redMat); st.position.set(0, 0.58, 0); g.add(st);
+          const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.26), redMat); c1.position.set(0, 1.94, -0.5); g.add(c1);
+          const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.9), redMat); c2.position.set(0, 1.94, -0.5); g.add(c2);
+          barR = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2.2 }));
+          barR.position.set(-0.34, 2.02, 0.85); g.add(barR);
+          barB = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.1 }));
+          barB.position.set(0.34, 2.02, 0.85); g.add(barB);
+        }
+        if (addRing) {
+          const ring = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.6, 26), new THREE.MeshBasicMaterial({ color: isEV ? 0xef4444 : 0x38bdf8, side: THREE.DoubleSide }));
+          ring.rotation.x = -Math.PI / 2; ring.position.y = 0.16; g.add(ring);
+        }
+        return { g, barR, barB };
+      }
+
+      // ============================================================
+      // 4. BUILD CLEAN STREET-MAP WORLD (DARK MAP AESTHETIC, NO PARKS)
+      // ============================================================
+      function buildWorld(modeName) {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xdbeafe);
+        scene.fog = new THREE.Fog(0xdbeafe, 280, 620);
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.1));
+        const sun = new THREE.DirectionalLight(0xfffdf5, 0.9);
+        sun.position.set(110, 190, 90); scene.add(sun);
+
+        // Crisp light architectural textured stone base well BELOW all asphalt ribbons
+        const gnd = new THREE.Mesh(new THREE.PlaneGeometry(580, 580), new THREE.MeshStandardMaterial({ map: pavementTex, roughness: 0.95, side: THREE.DoubleSide }));
+        gnd.rotation.x = -Math.PI / 2; gnd.position.y = -0.14; scene.add(gnd);
+
+        const artMat = new THREE.MeshStandardMaterial({ map: asphaltTex, color: 0xb8c4d4, roughness: 0.86, side: THREE.DoubleSide });
+        const colMat = new THREE.MeshStandardMaterial({ map: asphaltTex, color: 0xcbd5e1, roughness: 0.88, side: THREE.DoubleSide });
+        const sideMat = new THREE.MeshStandardMaterial({ map: asphaltTex, color: 0xdbe3ee, roughness: 0.90, side: THREE.DoubleSide });
+        const edgeGlowArt = new THREE.MeshStandardMaterial({ map: cobbleTex, color: 0xd6cfc2, roughness: 0.85, side: THREE.DoubleSide });
+        const yDashMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const wDashMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+        function addRoadRibbon(curve, width, yLift, mat, segs) {
+          const pos = [], uvs = [], idx = [], up = new THREE.Vector3(0, 1, 0);
+          const len = curve.getLength();
+          const vRepeat = Math.max(1, len / 10);
+          for (let i = 0; i <= segs; i++) {
+            const t = i / segs;
+            const p = curve.getPointAt(t);
+            const tan = curve.getTangentAt(t).normalize();
+            const rgt = new THREE.Vector3().crossVectors(tan, up).normalize();
+            const L = p.clone().addScaledVector(rgt, -width / 2);
+            const R = p.clone().addScaledVector(rgt, width / 2);
+            pos.push(L.x, yLift, L.z, R.x, yLift, R.z);
+            uvs.push(0, t * vRepeat, 1, t * vRepeat);
+            if (i < segs) {
+              const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+              idx.push(a, b, c, b, d, c);
+            }
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          geo.setIndex(idx);
+          geo.computeVertexNormals();
+          scene.add(new THREE.Mesh(geo, mat));
+        }
+
+        // Render ALL connected curved edges cleanly above the ground
+        EDGES.forEach(e => {
+          const mat = e.kind === 'arterial' ? artMat : e.kind === 'collector' ? colMat : sideMat;
+          const yBase = e.kind === 'arterial' ? 0.06 : e.kind === 'collector' ? 0.045 : 0.03;
+          addRoadRibbon(e.curve, e.width + 1.4, yBase - 0.022, edgeGlowArt, 40);
+          addRoadRibbon(e.curve, e.width, yBase, mat, 40);
+
+          // Center dashes sitting crisply on top of dark asphalt
+          const nDash = Math.max(3, Math.floor(e.length / 7.2));
+          for (let i = 1; i < nDash; i++) {
+            const t = i / nDash;
+            const p = e.curve.getPointAt(t);
+            const tan = e.curve.getTangentAt(t).normalize();
+            const d = new THREE.Mesh(new THREE.BoxGeometry(e.kind === 'arterial' ? 0.28 : 0.18, 0.03, 2.4), e.kind === 'arterial' ? yDashMat : wDashMat);
+            d.position.set(p.x, yBase + 0.035, p.z);
+            d.rotation.y = Math.atan2(tan.x, tan.z);
+            scene.add(d);
+          }
+        });
+
+        // Build ONLY guaranteed-clear bright buildings (zero road overlap, zero parks!)
+        const bPalette = [0xf8fafc, 0xe2e8f0, 0xede9e3];
+        const bMats = bPalette.map(c => new THREE.MeshStandardMaterial({ color: c, map: winTex, roughness: 0.52, metalness: 0.1 }));
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+        const plinthMat = new THREE.MeshStandardMaterial({ map: cobbleTex, color: 0xe2e8f0, roughness: 0.9 });
+        BUILDING_DATA.forEach((b, bi) => {
+          const plinth = new THREE.Mesh(new THREE.BoxGeometry(b.w + 1.0, 0.22, b.d + 1.0), plinthMat);
+          plinth.position.set(b.x, -0.02, b.z);
+          scene.add(plinth);
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), bMats[bi % bMats.length]);
+          mesh.position.set(b.x, b.h / 2, b.z);
+          scene.add(mesh);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.35, 0.45, b.d + 0.35), roofMat);
+          cap.position.set(b.x, b.h + 0.15, b.z);
+          scene.add(cap);
+        });
+
+        // Start & Destination Beacons
+        const startPin = new THREE.Mesh(new THREE.RingGeometry(4.6, 6.2, 28), new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide }));
+        startPin.rotation.x = -Math.PI / 2; startPin.position.y = 0.26; scene.add(startPin);
+        const destPin = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 4.2, 22, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.52, side: THREE.DoubleSide }));
+        scene.add(destPin);
+
+        // Intersections, 2 Roundabouts & Upright 3D Traffic Signal Poles
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+        const headMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+        const nodes = NODES.map((nd, i) => {
+          const ewMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+          const nsMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+          const pulseMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0, side: THREE.DoubleSide });
+          const ewLenses = [], nsLenses = [];
+
+          if (nd.type === 'roundabout') {
+            // Flat, flush traversable mini-roundabout so cars can cross straight through cleanly!
+            const baseDisc = new THREE.Mesh(new THREE.CircleGeometry(11.8, 40), new THREE.MeshStandardMaterial({ color: 0x283548, roughness: 0.88, side: THREE.DoubleSide }));
+            baseDisc.rotation.x = -Math.PI / 2; baseDisc.position.set(nd.x, 0.066, nd.z); scene.add(baseDisc);
+            const outerHalo = new THREE.Mesh(new THREE.RingGeometry(11.7, 12.6, 40), new THREE.MeshBasicMaterial({ color: 0x7c3aed, side: THREE.DoubleSide }));
+            outerHalo.rotation.x = -Math.PI / 2; outerHalo.position.set(nd.x, 0.072, nd.z); scene.add(outerHalo);
+            // Flush textured painted center disc (level with road, zero height obstruction!)
+            const flatCenter = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.9, 0.48, 36), new THREE.MeshStandardMaterial({ map: cobbleTex, color: 0xe2e8f0, roughness: 0.86 }));
+            flatCenter.position.set(nd.x, 0.28, nd.z); scene.add(flatCenter);
+            const paintedRing = new THREE.Mesh(new THREE.RingGeometry(4.55, 5.05, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+            paintedRing.rotation.x = -Math.PI / 2; paintedRing.position.set(nd.x, 0.079, nd.z); scene.add(paintedRing);
+            // Dashed white yield circle at radius 8.0
+            for (let di = 0; di < 16; di++) {
+              const ang = (di / 16) * Math.PI * 2;
+              const seg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.32), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+              seg.rotation.x = -Math.PI / 2; seg.rotation.z = -ang + Math.PI / 2;
+              seg.position.set(nd.x + Math.cos(ang) * 8.0, 0.078, nd.z + Math.sin(ang) * 8.0); scene.add(seg);
+            }
+          } else {
+            const pad = new THREE.Mesh(new THREE.CircleGeometry(7.2, 26), artMat);
+            pad.rotation.x = -Math.PI / 2; pad.position.set(nd.x, 0.068, nd.z); scene.add(pad);
+            const barEW = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.14, 0.7), ewMat);
+            barEW.position.set(nd.x, 0.12, nd.z); scene.add(barEW);
+            const barNS = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 8.6), nsMat);
+            barNS.position.set(nd.x, 0.12, nd.z); scene.add(barNS);
+
+            const mkPole = (ox, oz, rotY, arr) => {
+              const pg = new THREE.Group();
+              pg.position.set(nd.x + ox, 0, nd.z + oz); pg.rotation.y = rotY;
+              const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 5.2, 7), poleMat); p.position.y = 2.6; pg.add(p);
+              const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 2.0), poleMat); arm.position.set(0, 5.0, 0.9); pg.add(arm);
+              const box = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.85, 0.52), headMat); box.position.set(0, 4.5, 1.8); pg.add(box);
+              const mkL = (yo, hex) => {
+                const lm = new THREE.MeshStandardMaterial({ color: 0x1f2937, emissive: hex, emissiveIntensity: 0.1, roughness: 0.2 });
+                const s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), lm); s.position.set(0, 4.5 + yo, 2.08); pg.add(s);
+                return lm;
+              };
+              arr.push({ r: mkL(0.54, 0xef4444), y: mkL(0, 0xf59e0b), g: mkL(-0.54, 0x22c55e) });
+              scene.add(pg);
+            };
+            mkPole(-5.8, 5.8, Math.PI / 2, ewLenses);
+            mkPole(5.8, -5.8, -Math.PI / 2, ewLenses);
+            mkPole(5.8, 5.8, Math.PI, nsLenses);
+            mkPole(-5.8, -5.8, 0, nsLenses);
+          }
+
+          const pulse = new THREE.Mesh(new THREE.RingGeometry(6.8, 8.2, 24), pulseMat);
+          pulse.rotation.x = -Math.PI / 2; pulse.position.set(nd.x, 0.28, nd.z); scene.add(pulse);
+
+          return {
+            id: i, x: nd.x, z: nd.z, type: nd.type,
+            phase: i % 2 === 0 ? 'EW' : 'NS',
+            state: 'GREEN', timeInState: (i * 5) % 24, timeInGreen: (i * 5) % 24,
+            emptyTime: 0, evAlert: 0,
+            ewMat, nsMat, pulseMat, ewLenses, nsLenses
+          };
+        });
+
+        const autoCar = buildVehicle(0x38bdf8, false, true);
+        const autoEV = buildVehicle(0xf8fafc, true, true);
+        scene.add(autoCar.g); scene.add(autoEV.g);
+
+        const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+        routeLine.position.y = 0.28; scene.add(routeLine);
+
+        return {
+          mode: modeName, scene, nodes, cars: [],
+          auto: { x: NODES[0].x, z: NODES[0].z, ptIdx: 1, speed: 0, angle: 0, arrived: false, time: 0, carObj: autoCar, evObj: autoEV },
+          routeLine, startPin, destPin, stats: { trips: 0, waitSum: 0, qCount: 0 }
+        };
+      }
+
+      const worldFixed = buildWorld('fixed');
+      const worldAdapt = buildWorld('adaptive');
+
+      // ============================================================
+      // 5. SIREN, INPUT, COLLISION & CAMERAS
+      // ============================================================
+      let audioCtx = null, sirenOsc = null, sirenGain = null;
+      function updateSiren() {
+        if (!sirenOn || !isEVMode || paused) {
+          if (sirenGain && audioCtx) sirenGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+          return;
+        }
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            sirenOsc = audioCtx.createOscillator(); sirenGain = audioCtx.createGain();
+            sirenOsc.type = 'sawtooth'; sirenGain.gain.value = 0.0;
+            sirenOsc.connect(sirenGain); sirenGain.connect(audioCtx.destination); sirenOsc.start();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          sirenOsc.frequency.setTargetAtTime(640 + Math.sin(performance.now() * 0.0065) * 190, audioCtx.currentTime, 0.03);
+          sirenGain.gain.setTargetAtTime(0.03, audioCtx.currentTime, 0.05);
+        } catch (error) {
+          console.warn('Siren audio unavailable', error);
+        }
+      }
+
+      const keys = { up: false, down: false, left: false, right: false };
+      window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.up = true;
+        if (k === 's' || e.key === 'ArrowDown') keys.down = true;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.left = true;
+        if (k === 'd' || e.key === 'ArrowRight') keys.right = true;
+        if (k === 'c') toggleCam();
+        if (k === 'e') toggleEV();
+        if (k === 'r') restartRace();
+      });
+      window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.up = false;
+        if (k === 's' || e.key === 'ArrowDown') keys.down = false;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
+      });
+      document.querySelectorAll('.pad-btn').forEach(btn => {
+        const k = btn.dataset.key;
+        const on = e => { e.preventDefault(); keys[k] = true; };
+        const off = e => { e.preventDefault(); keys[k] = false; };
+        btn.addEventListener('mousedown', on); btn.addEventListener('mouseup', off); btn.addEventListener('mouseleave', off);
+        btn.addEventListener('touchstart', on, { passive: false }); btn.addEventListener('touchend', off, { passive: false });
+      });
+
+      function collidesWithBuilding(nx, nz, radius) {
+        for (const b of BUILDING_DATA) {
+          const cx = Math.max(b.minX, Math.min(nx, b.maxX));
+          const cz = Math.max(b.minZ, Math.min(nz, b.maxZ));
+          if (Math.hypot(nx - cx, nz - cz) < radius) return true;
+        }
+        return false;
+      }
+
+      function isOnSolidRoad(nx, nz) {
+        // Block cutting through roundabout center islands!
+        for (const n of NODES) {
+          const d = Math.hypot(nx - n.x, nz - n.z);
+          if (n.type === 'roundabout') {
+            if (d < 5.7) return false;        // solid middle circle!
+            if (d <= 12.1) return true;       // ring road surface
+          } else if (d <= 7.6) {
+            return true;                      // junction pad surface
+          }
+        }
+        for (const e of EDGES) {
+          const hw = e.width / 2 - 0.55;
+          for (let i = 0; i < e.samples.length - 1; i++) {
+            const [ax, az] = e.samples[i], [bx, bz] = e.samples[i + 1];
+            const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1;
+            const t = Math.max(0, Math.min(1, ((nx - ax) * vx + (nz - az) * vz) / l2));
+            if (Math.hypot(nx - (ax + vx * t), nz - (az + vz * t)) <= hw) return true;
+          }
+        }
+        return false;
+      }
+
+      function snapCamera(cam, w, instant) {
+        const a = w.auto;
+        let tx, ty, tz, lx, ly, lz;
+        if (camMode === 'overhead') {
+          tx = a.x; ty = 152; tz = a.z + 52; lx = a.x; ly = 0; lz = a.z;
+        } else if (camMode === 'chase') {
+          tx = a.x - Math.sin(a.angle) * 20; ty = 12.5; tz = a.z - Math.cos(a.angle) * 20;
+          lx = a.x + Math.sin(a.angle) * 14; ly = 1.6; lz = a.z + Math.cos(a.angle) * 14;
+        } else {
+          tx = a.x + Math.sin(a.angle) * 0.7; ty = isEVMode ? 2.55 : 2.05; tz = a.z + Math.cos(a.angle) * 0.7;
+          lx = a.x + Math.sin(a.angle) * 32; ly = 1.5; lz = a.z + Math.cos(a.angle) * 32;
+        }
+        if (instant) cam.position.set(tx, ty, tz);
+        else cam.position.lerp(new THREE.Vector3(tx, ty, tz), 0.16);
+        cam.lookAt(lx, ly, lz);
+      }
+
+      function toggleCam() {
+        const order = ['overhead', 'chase', 'driver'];
+        camMode = order[(order.indexOf(camMode) + 1) % order.length];
+        const names = { overhead: 'Overhead', chase: 'Chase 3D', driver: 'Driver POV' };
+        document.getElementById('btn-cam').textContent = `Cam: ${names[camMode]} (C)`;
+        snapCamera(camLeft, worldFixed, true); snapCamera(camRight, worldAdapt, true); snapCamera(camFull, worldAdapt, true);
+      }
+
+      // ============================================================
+      // 6. GRAPH-FOLLOWING TRAFFIC & SIGNAL CONTROLLERS
+      // ============================================================
+      let rngState = 2026;
+      function sRand() { rngState = (rngState * 1664525 + 1013904223) >>> 0; return rngState / 4294967296; }
+
+      function pickNextEdge(curNode, prevNode) {
+        const opts = ADJ[curNode];
+        if (!opts.length) return null;
+        const filtered = opts.filter(o => o.to !== prevNode);
+        const pool = filtered.length ? filtered : opts;
+        // Weight slightly by scenario
+        if (currentScenario === 'arterial_rush') {
+          const arts = pool.filter(o => o.edge.kind === 'arterial');
+          if (arts.length && sRand() < 0.65) return arts[Math.floor(sRand() * arts.length)];
+        } else if (currentScenario === 'side_streets') {
+          const sides = pool.filter(o => o.edge.kind === 'side');
+          if (sides.length && sRand() < 0.68) return sides[Math.floor(sRand() * sides.length)];
+        }
+        return pool[Math.floor(sRand() * pool.length)];
+      }
+
+      function spawnTrafficCar(world, startEdge, dir, tInit, colorHex) {
+        const v = buildVehicle(colorHex, false, false);
+        world.scene.add(v.g);
+        world.cars.push({
+          edge: startEdge, dir, t: tInit, speed: 6 + sRand() * 3,
+          wait: 0, mesh: v.g, x: 0, z: 0, angle: 0,
+          fromNode: dir === 1 ? startEdge.a : startEdge.b,
+          toNode: dir === 1 ? startEdge.b : startEdge.a
+        });
+      }
+
+      function syncAutoMesh(world) {
+        const a = world.auto;
+        a.carObj.g.visible = !isEVMode;
+        a.evObj.g.visible = isEVMode;
+        const active = isEVMode ? a.evObj : a.carObj;
+        active.g.position.set(a.x, 0.04, a.z);
+        active.g.rotation.y = a.angle;
+        if (isEVMode && active.barR && active.barB) {
+          const fl = Math.sin(performance.now() * 0.022) > 0;
+          active.barR.material.emissiveIntensity = fl ? 2.4 : 0.12;
+          active.barB.material.emissiveIntensity = fl ? 0.12 : 2.4;
+        }
+      }
+
+      function resetWorld(world) {
+        world.cars.forEach(c => world.scene.remove(c.mesh)); world.cars = [];
+        world.stats = { trips: 0, waitSum: 0, qCount: 0 };
+        world.nodes.forEach((n, i) => {
+          n.phase = i % 2 === 0 ? 'EW' : 'NS';
+          n.state = 'GREEN'; n.timeInState = (i * 5) % 24; n.timeInGreen = (i * 5) % 24;
+          n.emptyTime = 0; n.evAlert = 0;
+        });
+
+        world.startPin.position.set(NODES[startNodeIdx].x, 0.26, NODES[startNodeIdx].z);
+        world.destPin.position.set(NODES[endNodeIdx].x, 11, NODES[endNodeIdx].z);
+
+        const a = world.auto;
+        a.x = activeRoutePts[0][0]; a.z = activeRoutePts[0][1];
+        a.ptIdx = 1; a.speed = 0; a.arrived = false; a.time = 0;
+        if (activeRoutePts.length > 1) {
+          a.angle = Math.atan2(activeRoutePts[1][0] - a.x, activeRoutePts[1][1] - a.z);
+        }
+        world.routeLine.geometry.dispose();
+        world.routeLine.geometry = new THREE.BufferGeometry().setFromPoints(activeRoutePts.map(([px, pz]) => new THREE.Vector3(px, 0, pz)));
+        syncAutoMesh(world);
+      }
+
+      function restartRace() {
+        rngState = 2026; simTime = 0;
+        activeRoute = findShortestPath(startNodeIdx, endNodeIdx);
+        activeRoutePts = routeToPoints(activeRoute);
+        resetWorld(worldFixed); resetWorld(worldAdapt);
+
+        const targetCars = currentScenario === 'balanced' ? 30 : 42;
+        for (let i = 0; i < targetCars; i++) {
+          const e = EDGES[i % EDGES.length];
+          const dir = i % 2 === 0 ? 1 : -1;
+          const tInit = 0.15 + (sRand() * 0.7);
+          const col = CAR_PALETTE[Math.floor(sRand() * CAR_PALETTE.length)];
+          spawnTrafficCar(worldFixed, e, dir, tInit, col);
+          spawnTrafficCar(worldAdapt, e, dir, tInit, col);
+        }
+        snapCamera(camLeft, worldFixed, true); snapCamera(camRight, worldAdapt, true); snapCamera(camFull, worldAdapt, true);
+        document.getElementById('timer-dest').textContent = `Route: N${startNodeIdx + 1} → N${endNodeIdx + 1} (${activeRoute.nodes.length} stops)`;
+      }
+
+      function stepWorld(world, dt, rawDt, isUserDriven) {
+        const isAdapt = world.mode === 'adaptive';
+        const upV = new THREE.Vector3(0, 1, 0);
+
+        // 1) Signals update
+        for (const n of world.nodes) {
+          if (n.type === 'roundabout') continue;
+          let qEW = 0, qNS = 0, ewWait = 0, nsWait = 0, evPhase = null;
+          for (const c of world.cars) {
+            if (c.toNode !== n.id) continue;
+            const d = Math.hypot(c.x - n.x, c.z - n.z);
+            if (d < 28 && c.speed < 2.2) {
+              const isEW = Math.abs(Math.sin(c.angle)) >= Math.abs(Math.cos(c.angle));
+              if (isEW) {
+                qEW++;
+                ewWait = Math.max(ewWait, c.wait);
+              } else {
+                qNS++;
+                nsWait = Math.max(nsWait, c.wait);
+              }
+            }
+          }
+          if (isAdapt && isEVMode && !world.auto.arrived) {
+            const ad = Math.hypot(world.auto.x - n.x, world.auto.z - n.z);
+            if (ad < 46) evPhase = Math.abs(Math.sin(world.auto.angle)) >= Math.abs(Math.cos(world.auto.angle)) ? 'EW' : 'NS';
+          }
+          n.evAlert = evPhase ? 1 : Math.max(0, n.evAlert - dt * 2);
+
+          n.timeInState += dt;
+          if (n.state === 'GREEN') {
+            n.timeInGreen += dt;
+            const qCur = n.phase === 'EW' ? qEW : qNS;
+            const qOth = n.phase === 'EW' ? qNS : qEW;
+            n.emptyTime = qCur === 0 ? n.emptyTime + dt : 0;
+            const activeEV = evPhase === n.phase;
+            const oppEV = evPhase !== null && evPhase !== n.phase;
+            const predictedPhase = Math.abs(Math.sin(world.auto.angle)) >= Math.abs(Math.cos(world.auto.angle)) ? 'EW' : 'NS';
+            const predictedDistance = Math.hypot(world.auto.x - n.x, world.auto.z - n.z);
+            const predictedEta = predictedDistance / Math.max(3, world.auto.speed);
+            const arrivalActive = predictedDistance < 58 && predictedEta < 12 && predictedPhase === n.phase ? predictedEta : 0;
+            const arrivalOpp = predictedDistance < 58 && predictedEta < 12 && predictedPhase !== n.phase ? predictedEta : 0;
+            const decision = window.TrafficPolicy.decide({
+              fixed: !isAdapt,
+              timeInGreen: n.timeInGreen,
+              activeQ: qCur,
+              oppQ: qOth,
+              activeWait: n.phase === 'EW' ? ewWait : nsWait,
+              oppWait: n.phase === 'EW' ? nsWait : ewWait,
+              activeEV,
+              oppEV,
+              arrivalActive,
+              arrivalOpp,
+              emptyActiveTime: n.emptyTime
+            });
+            const sw = decision.switch;
+            if (sw) { n.state = 'YELLOW'; n.timeInState = 0; }
+          } else if (n.state === 'YELLOW' && n.timeInState >= 2.2) {
+            n.state = 'ALL_RED'; n.timeInState = 0;
+          } else if (n.state === 'ALL_RED' && n.timeInState >= 1.2) {
+            n.phase = n.phase === 'EW' ? 'NS' : 'EW';
+            n.state = 'GREEN'; n.timeInState = 0; n.timeInGreen = 0; n.emptyTime = 0;
+          }
+
+          const ewCol = n.phase === 'EW' ? (n.state === 'GREEN' ? 0x22c55e : n.state === 'YELLOW' ? 0xf59e0b : 0xef4444) : 0xef4444;
+          const nsCol = n.phase === 'NS' ? (n.state === 'GREEN' ? 0x22c55e : n.state === 'YELLOW' ? 0xf59e0b : 0xef4444) : 0xef4444;
+          n.ewMat.color.setHex(ewCol); n.nsMat.color.setHex(nsCol);
+          n.pulseMat.opacity = n.evAlert > 0.1 ? (0.35 + Math.sin(performance.now() * 0.015) * 0.25) : 0;
+          n.ewLenses.forEach(L => { L.r.emissiveIntensity = ewCol === 0xef4444 ? 2.2 : 0.08; L.y.emissiveIntensity = ewCol === 0xf59e0b ? 2.2 : 0.08; L.g.emissiveIntensity = ewCol === 0x22c55e ? 2.2 : 0.08; });
+          n.nsLenses.forEach(L => { L.r.emissiveIntensity = nsCol === 0xef4444 ? 2.2 : 0.08; L.y.emissiveIntensity = nsCol === 0xf59e0b ? 2.2 : 0.08; L.g.emissiveIntensity = nsCol === 0x22c55e ? 2.2 : 0.08; });
+        }
+
+        // 2) Move ambient cars along ALL connected curved roads (never touching buildings!)
+        let qCount = 0;
+        for (const c of world.cars) {
+          const p = c.edge.curve.getPointAt(c.t);
+          const tan = c.edge.curve.getTangentAt(c.t).normalize();
+          const right = new THREE.Vector3().crossVectors(tan, upV).normalize();
+          const laneOff = (c.edge.kind === 'side' ? 1.45 : c.edge.kind === 'collector' ? 1.95 : 2.65) * c.dir;
+          c.x = p.x + right.x * laneOff;
+          c.z = p.z + right.z * laneOff;
+          c.angle = Math.atan2(tan.x * c.dir, tan.z * c.dir);
+
+          const nd = world.nodes[c.toNode];
+          const distToNode = Math.hypot(c.x - nd.x, c.z - nd.z);
+          let target = c.edge.kind === 'arterial' ? 11.2 : c.edge.kind === 'collector' ? 9.0 : 7.2;
+
+          if (nd.type !== 'roundabout' && distToNode < 14 && distToNode > 6.5) {
+            const isEW = Math.abs(Math.sin(c.angle)) >= Math.abs(Math.cos(c.angle));
+            const phaseNeed = isEW ? 'EW' : 'NS';
+            if (!(nd.phase === phaseNeed && nd.state === 'GREEN')) {
+              target = Math.min(target, distToNode < 9.5 ? 0 : (distToNode - 8.5) * 1.6);
+            }
+          }
+          // Car-following spacing on same edge & direction
+          for (const o of world.cars) {
+            if (o === c || o.edge !== c.edge || o.dir !== c.dir) continue;
+            const dtSeg = (o.t - c.t) * c.dir;
+            if (dtSeg > 0 && dtSeg * c.edge.length < 7.2) {
+              target = Math.min(target, dtSeg * c.edge.length < 5.2 ? 0 : Math.min(target, o.speed));
+            }
+          }
+
+          c.speed += (target - c.speed) * Math.min(1, dt * 6);
+          if (c.speed < 1.5) { c.wait += dt; qCount++; }
+          c.t += (c.speed / Math.max(8, c.edge.length)) * c.dir * dt;
+
+          if (c.t >= 1 || c.t <= 0) {
+            const arrived = c.toNode;
+            const nxt = pickNextEdge(arrived, c.fromNode);
+            if (nxt) {
+              world.stats.trips++; world.stats.waitSum += c.wait; c.wait = 0;
+              c.edge = nxt.edge; c.dir = nxt.dir; c.t = nxt.dir === 1 ? 0.02 : 0.98;
+              c.fromNode = arrived; c.toNode = nxt.to;
+            } else {
+              c.dir *= -1; c.t = Math.max(0.02, Math.min(0.98, c.t));
+            }
+          }
+          c.mesh.position.set(c.x, 0.04, c.z);
+          c.mesh.rotation.y = c.angle;
+        }
+        world.stats.qCount = qCount;
+
+        // 3) Player (with real building collision!) OR Autopilot (follows exact curved street route!)
+        const a = world.auto;
+        if (isUserDriven) {
+          if (!a.arrived) a.time += rawDt;
+          const pMax = isEVMode ? 24 : 18.5;
+          if (keys.up) a.speed = Math.min(pMax, a.speed + 24 * rawDt);
+          else if (keys.down) a.speed = Math.max(-10, a.speed - 26 * rawDt);
+          else a.speed *= Math.max(0, 1 - 3.6 * rawDt);
+          if (Math.abs(a.speed) > 0.3) {
+            const td = a.speed >= 0 ? 1 : -1;
+            if (keys.left) a.angle += 2.2 * td * rawDt;
+            if (keys.right) a.angle -= 2.2 * td * rawDt;
+          }
+          const nx = Math.max(-124, Math.min(124, a.x + Math.sin(a.angle) * a.speed * rawDt));
+          const nz = Math.max(-114, Math.min(124, a.z + Math.cos(a.angle) * a.speed * rawDt));
+
+          // Solid road-edge, roundabout-center & building collision (slide smoothly!)
+          const ok = (px, pz) => !collidesWithBuilding(px, pz, 1.8) && isOnSolidRoad(px, pz);
+          if (ok(nx, nz)) {
+            a.x = nx; a.z = nz;
+          } else if (ok(nx, a.z)) {
+            a.x = nx; a.speed *= 0.72; colToastTimer = 0.6;
+          } else if (ok(a.x, nz)) {
+            a.z = nz; a.speed *= 0.72; colToastTimer = 0.6;
+          } else {
+            a.speed = -a.speed * 0.2; colToastTimer = 0.7;
+          }
+          if (Math.hypot(a.x - NODES[endNodeIdx].x, a.z - NODES[endNodeIdx].z) < 8) a.arrived = true;
+          syncAutoMesh(world);
+        } else if (!a.arrived) {
+          a.time += dt;
+          const pt = activeRoutePts[a.ptIdx];
+          const vx = pt[0] - a.x, vz = pt[1] - a.z, dPt = Math.hypot(vx, vz);
+          if (dPt < 2.2) {
+            if (a.ptIdx < activeRoutePts.length - 1) a.ptIdx++;
+            else { a.arrived = true; a.speed = 0; }
+          } else {
+            const dirX = vx / dPt, dirZ = vz / dPt;
+            a.angle = Math.atan2(dirX, dirZ);
+            let target = isEVMode ? 15.8 : 11.8;
+            const nd = world.nodes[pt[2]];
+            if (nd && nd.type !== 'roundabout') {
+              const distN = Math.hypot(a.x - nd.x, a.z - nd.z);
+              const isEW = Math.abs(dirX) >= Math.abs(dirZ);
+              const pNeed = isEW ? 'EW' : 'NS';
+              if (distN > 6.5 && distN < 17 && !(nd.phase === pNeed && nd.state === 'GREEN')) {
+                target = Math.min(target, distN < 9.5 ? 0 : (distN - 8.5) * 1.5);
+              }
+            }
+            a.speed += (target - a.speed) * Math.min(1, dt * 6);
+            a.x += dirX * a.speed * dt; a.z += dirZ * a.speed * dt;
+          }
+          syncAutoMesh(world);
+        }
+      }
+
+      // ============================================================
+      // 7. CLEAN UNLABELED DARK STREET MAP & ROUTE PLANNER
+      // ============================================================
+      const mmCanvas = document.getElementById('minimap'), mm = mmCanvas.getContext('2d');
+      const bigCanvas = document.getElementById('big-map'), bm = bigCanvas.getContext('2d');
+
+      const mapNoiseCanvas = document.createElement('canvas');
+      mapNoiseCanvas.width = 256; mapNoiseCanvas.height = 256;
+      (function () {
+        const ng = mapNoiseCanvas.getContext('2d');
+        ng.fillStyle = '#9db392'; ng.fillRect(0, 0, 256, 256);
+        let ns = 7741; const nr = () => { ns = (ns * 1664525 + 1013904223) >>> 0; return ns / 4294967296; };
+        for (let i = 0; i < 30; i++) {
+          ng.fillStyle = i % 2 === 0 ? 'rgba(202, 186, 152, 0.35)' : 'rgba(104, 138, 92, 0.35)';
+          ng.beginPath(); ng.arc(nr() * 256, nr() * 256, 18 + nr() * 28, 0, Math.PI * 2); ng.fill();
+        }
+        for (let i = 0; i < 6500; i++) {
+          const p = nr();
+          ng.fillStyle = p > 0.5 ? 'rgba(235, 228, 208, 0.25)' : 'rgba(58, 82, 54, 0.28)';
+          ng.fillRect(nr() * 256, nr() * 256, 1.8, 1.8);
+        }
+      })();
+
+      function drawMap(ctx, W, H, sIdx, eIdx, labels) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(mapNoiseCanvas, 0, 0, W, H);
+        const toPx = (wx, wz) => [((wx + 124) / 248) * W, ((wz + 110) / 234) * H];
+
+        // Subtle light-gray building footprints (unlabeled)
+        ctx.fillStyle = '#b9a892';
+        BUILDING_DATA.forEach(b => {
+          const [x1, y1] = toPx(b.minX, b.minZ);
+          const [x2, y2] = toPx(b.maxX, b.maxZ);
+          ctx.fillRect(x1, y1, Math.max(1.5, x2 - x1), Math.max(1.5, y2 - y1));
+        });
+
+        // Crisp, clear curved streets (NO place/landscape text!)
+        EDGES.forEach(e => {
+          ctx.strokeStyle = e.kind === 'arterial' ? '#1e293b' : e.kind === 'collector' ? '#475569' : '#64748b';
+          ctx.lineWidth = labels ? (e.kind === 'arterial' ? 6.5 : e.kind === 'collector' ? 4.2 : 2.6) : (e.kind === 'arterial' ? 3.4 : 1.8);
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath();
+          e.samples.forEach(([sx, sz], i) => {
+            const [px, py] = toPx(sx, sz);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        });
+
+        // Highlight active shortest-path route
+        const route = findShortestPath(sIdx, eIdx);
+        const pts = routeToPoints(route);
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = labels ? 4.2 : 2.5;
+        ctx.setLineDash(labels ? [7, 5] : [4, 3]);
+        ctx.beginPath();
+        pts.forEach(([wx, wz], i) => { const [px, py] = toPx(wx, wz); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+        ctx.stroke(); ctx.setLineDash([]);
+
+        // Nodes
+        worldAdapt.nodes.forEach((n, i) => {
+          const [px, py] = toPx(n.x, n.z);
+          const isS = i === sIdx, isE = i === eIdx;
+          const r = labels ? (n.type === 'roundabout' ? 13 : 10.5) : (isS || isE ? 4.4 : n.type === 'roundabout' ? 3.6 : 2.2);
+          ctx.fillStyle = isS ? '#10b981' : isE ? '#ef4444' : n.type === 'roundabout' ? '#a78bfa' : (n.state === 'GREEN' ? '#22c55e' : '#ef4444');
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+          if (labels) {
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.8; ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 8.5px Inter, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(`N${i + 1}`, px, py);
+          }
+        });
+
+        if (!labels) {
+          const [ax, ay] = toPx(worldAdapt.auto.x, worldAdapt.auto.z);
+          ctx.fillStyle = isEVMode ? '#fff' : '#38bdf8';
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(ax, ay, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      function updatePickStatus() {
+        document.getElementById('pick-start').textContent = `N${pickStartIdx + 1}`;
+        document.getElementById('pick-end').textContent = `N${pickEndIdx + 1}`;
+        drawMap(bm, bigCanvas.width, bigCanvas.height, pickStartIdx, pickEndIdx, true);
+      }
+      function openMapModal() { pickStartIdx = startNodeIdx; pickEndIdx = endNodeIdx; nextPickIsStart = true; document.getElementById('map-modal').classList.add('open'); updatePickStatus(); }
+      function closeMapModal() { document.getElementById('map-modal').classList.remove('open'); }
+
+      document.getElementById('minimap-card').addEventListener('click', openMapModal);
+      document.getElementById('btn-open-map').addEventListener('click', openMapModal);
+      document.getElementById('btn-close-map').addEventListener('click', closeMapModal);
+      document.getElementById('btn-clear-pick').addEventListener('click', () => { nextPickIsStart = true; });
+      document.getElementById('btn-apply-route').addEventListener('click', () => { startNodeIdx = pickStartIdx; endNodeIdx = pickEndIdx; closeMapModal(); restartRace(); });
+
+      bigCanvas.addEventListener('click', e => {
+        const rect = bigCanvas.getBoundingClientRect();
+        const cx = (e.clientX - rect.left) * (bigCanvas.width / rect.width);
+        const cy = (e.clientY - rect.top) * (bigCanvas.height / rect.height);
+        let best = -1, bestDist = 30;
+        NODES.forEach((n, i) => {
+          const px = ((n.x + 124) / 248) * bigCanvas.width;
+          const py = ((n.z + 110) / 234) * bigCanvas.height;
+          const d = Math.hypot(cx - px, cy - py);
+          if (d < bestDist) { bestDist = d; best = i; }
+        });
+        if (best >= 0) {
+          if (nextPickIsStart) { pickStartIdx = best; nextPickIsStart = false; }
+          else { pickEndIdx = best; nextPickIsStart = true; }
+          updatePickStatus();
+        }
+      });
+
+      // ============================================================
+      // 8. UI CONTROLS & MAIN LOOP
+      // ============================================================
+      function setViewMode(m) {
+        viewMode = m;
+        const isRace = m === 'race';
+        document.getElementById('view-race').classList.toggle('active-green', isRace);
+        document.getElementById('view-drive').classList.toggle('active-green', !isRace);
+        document.getElementById('split-divider').style.display = isRace ? 'block' : 'none';
+        document.getElementById('badge-left').style.display = isRace ? 'block' : 'none';
+        document.getElementById('badge-right').style.display = isRace ? 'block' : 'none';
+        document.getElementById('bar-fixed').style.visibility = isRace ? 'visible' : 'hidden';
+        document.getElementById('drive-hint').classList.toggle('show', !isRace);
+        document.getElementById('touch-pad').classList.toggle('show', !isRace);
+        if (!isRace && camMode === 'overhead') { camMode = 'chase'; document.getElementById('btn-cam').textContent = 'Cam: Chase 3D (C)'; }
+        restartRace();
+      }
+      function toggleEV() {
+        isEVMode = !isEVMode;
+        const b = document.getElementById('btn-ev-mode');
+        b.textContent = isEVMode ? 'Mode: Ambulance (E)' : 'Mode: Car (E)';
+        b.classList.toggle('active-ev', isEVMode);
+        syncAutoMesh(worldFixed); syncAutoMesh(worldAdapt);
+      }
+
+      document.getElementById('view-race').addEventListener('click', () => setViewMode('race'));
+      document.getElementById('view-drive').addEventListener('click', () => setViewMode('drive'));
+      document.getElementById('scenario-sel').addEventListener('change', e => {
+        currentScenario = e.target.value;
+        if (currentScenario === 'emergency_wave' && !isEVMode) toggleEV();
+        restartRace();
+      });
+      document.getElementById('btn-cam').addEventListener('click', toggleCam);
+      document.getElementById('btn-ev-mode').addEventListener('click', toggleEV);
+      document.getElementById('btn-siren').addEventListener('click', () => {
+        sirenOn = !sirenOn;
+        const b = document.getElementById('btn-siren');
+        b.textContent = sirenOn ? 'Siren: On' : 'Siren: Off';
+        b.classList.toggle('active-amber', sirenOn); updateSiren();
+      });
+      document.getElementById('btn-speed').addEventListener('click', () => {
+        simSpeed = simSpeed === 1 ? 2 : simSpeed === 2 ? 4 : 1;
+        document.getElementById('btn-speed').textContent = `${simSpeed}×`;
+      });
+      document.getElementById('btn-restart').addEventListener('click', restartRace);
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        paused = !paused;
+        document.getElementById('btn-pause').textContent = paused ? 'Resume' : 'Pause';
+        updateSiren();
+      });
+
+      function updateHUD() {
+        const fA = worldFixed.stats.trips ? worldFixed.stats.waitSum / worldFixed.stats.trips : 0;
+        const aA = worldAdapt.stats.trips ? worldAdapt.stats.waitSum / worldAdapt.stats.trips : 0;
+        document.getElementById('f-wait').textContent = `${fA.toFixed(1)}s`;
+        document.getElementById('f-q').textContent = worldFixed.stats.qCount;
+        document.getElementById('f-cars').textContent = worldFixed.cars.length;
+        document.getElementById('f-exit').textContent = worldFixed.stats.trips;
+
+        document.getElementById('a-wait').textContent = `${aA.toFixed(1)}s`;
+        document.getElementById('a-q').textContent = worldAdapt.stats.qCount;
+        document.getElementById('a-cars').textContent = worldAdapt.cars.length;
+        document.getElementById('a-exit').textContent = worldAdapt.stats.trips;
+
+        document.getElementById('t-fixed').textContent = `${worldFixed.auto.time.toFixed(1)}s${worldFixed.auto.arrived ? ' ✓' : ''}`;
+        document.getElementById('t-adapt').textContent = `${worldAdapt.auto.time.toFixed(1)}s${worldAdapt.auto.arrived ? ' ✓' : ''}`;
+        const diff = worldFixed.auto.time - worldAdapt.auto.time;
+        document.getElementById('t-diff').textContent = (worldFixed.auto.arrived || worldAdapt.auto.arrived)
+          ? (diff >= 0 ? `Adaptive faster by ${diff.toFixed(1)}s!` : `Fixed faster by ${(-diff).toFixed(1)}s`)
+          : `Navigating ${activeRoute.nodes.length} junctions via shortest path`;
+        document.getElementById('col-toast').classList.toggle('show', colToastTimer > 0);
+        drawMap(mm, mmCanvas.width, mmCanvas.height, startNodeIdx, endNodeIdx, false);
+      }
+
+      window.addEventListener('resize', () => renderer.setSize(window.innerWidth, window.innerHeight));
+
+      let lastTime = performance.now(), hudAcc = 0;
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)); lastTime = now;
+        if (colToastTimer > 0) colToastTimer = Math.max(0, colToastTimer - rawDt);
+
+        if (!paused) {
+          const dt = rawDt * simSpeed; simTime += dt;
+          if (viewMode === 'race') { stepWorld(worldFixed, dt, rawDt, false); stepWorld(worldAdapt, dt, rawDt, false); }
+          else stepWorld(worldAdapt, dt, rawDt, true);
+        }
+        updateSiren();
+
+        const W = window.innerWidth, H = window.innerHeight;
+        if (viewMode === 'race') {
+          const half = Math.floor(W / 2);
+          camLeft.aspect = half / H; camLeft.updateProjectionMatrix();
+          camRight.aspect = (W - half) / H; camRight.updateProjectionMatrix();
+          snapCamera(camLeft, worldFixed, false); snapCamera(camRight, worldAdapt, false);
+
+          renderer.setViewport(0, 0, half, H); renderer.setScissor(0, 0, half, H);
+          renderer.render(worldFixed.scene, camLeft);
+
+          renderer.setViewport(half, 0, W - half, H); renderer.setScissor(half, 0, W - half, H);
+          renderer.render(worldAdapt.scene, camRight);
+        } else {
+          camFull.aspect = W / H; camFull.updateProjectionMatrix();
+          snapCamera(camFull, worldAdapt, false);
+          renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+          renderer.render(worldAdapt.scene, camFull);
+        }
+
+        hudAcc += rawDt;
+        if (hudAcc > 0.12) { hudAcc = 0; updateHUD(); }
+      }
+
+      restartRace();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const ms = document.getElementById('map-switcher');
+      if (ms) {
+        ms.addEventListener('change', function () {
+          if (this.value) window.location.href = this.value;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alpine Valley &amp; River Pass • Traffic Simulator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="traffic_policy.js"></script>
+  <script src="uniform_features.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #ecfdf5; color: #14532d;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    .glass {
+      background: rgba(255, 255, 250, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(21, 128, 61, 0.22);
+      border-radius: 12px;
+      box-shadow: 0 8px 22px rgba(20, 83, 45, 0.14);
+    }
+
+    .bar {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 30;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #15803d; box-shadow: 0 0 10px rgba(21,128,61,0.65); }
+    .brand h1 { font-size: 13.5px; font-weight: 800; color: #14532d; white-space: nowrap; }
+
+    .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .tabs { display: inline-flex; background: #dcfce7; padding: 3px; border-radius: 9px; border: 1px solid rgba(21,128,61,0.18); }
+
+    button, select {
+      appearance: none; border: 1px solid rgba(21,128,61,0.25);
+      background: #f0fdf4; color: #14532d;
+      font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 8px;
+      cursor: pointer; transition: 0.15s ease; white-space: nowrap;
+    }
+    button:hover, select:hover { background: #dcfce7; }
+    .a-green { background: #15803d; border-color: #166534; color: #fff; }
+    .a-amber { background: #b45309; border-color: #92400e; color: #fff; }
+    .a-red { background: #b91c1c; border-color: #991b1b; color: #fff; }
+    .a-blue { background: #0369a1; border-color: #075985; color: #fff; }
+
+    .split { position: fixed; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(21,128,61,0.55); z-index: 15; pointer-events: none; }
+    .badge { position: fixed; top: 64px; z-index: 20; padding: 5px 10px; font-size: 11px; font-weight: 800; pointer-events: none; }
+    .b-l { left: 12px; border-left: 3px solid #b45309; color: #92400e; }
+    .b-r { left: calc(50% + 12px); border-left: 3px solid #15803d; color: #14532d; }
+    .badge small { display: block; font-size: 9.5px; font-weight: 600; color: #475569; }
+
+    .timer { position: fixed; top: 64px; right: 12px; z-index: 22; padding: 8px 12px; min-width: 192px; pointer-events: none; }
+    .t-h { font-size: 10.5px; font-weight: 800; color: #15803d; margin-bottom: 4px; }
+    .t-row { display: flex; justify-content: space-between; font-size: 11.5px; margin: 2px 0; font-variant-numeric: tabular-nums; }
+    .t-s { font-size: 10px; color: #475569; border-top: 1px solid rgba(21,128,61,0.16); margin-top: 4px; padding-top: 3px; }
+
+    .mm-card { position: fixed; bottom: 60px; right: 12px; z-index: 22; padding: 6px; cursor: pointer; }
+    .mm-card:hover { transform: scale(1.03); }
+    .mm-t { font-size: 9.5px; font-weight: 800; color: #14532d; text-align: center; margin-bottom: 4px; }
+    #mm { display: block; border-radius: 7px; border: 1px solid rgba(21,128,61,0.28); }
+
+    .bot { position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 20; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; }
+    .stats { display: flex; gap: 14px; padding: 6px 12px; pointer-events: auto; }
+    .st span { display: block; font-size: 9px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+    .st strong { font-size: 13px; font-variant-numeric: tabular-nums; color: #14532d; }
+
+    .hint { position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 21; padding: 5px 12px; font-size: 11px; display: none; white-space: nowrap; }
+    .hint.show { display: block; }
+    .k { display: inline-block; padding: 1px 5px; margin: 0 2px; background: #dcfce7; border: 1px solid #15803d; border-radius: 4px; font-size: 10px; font-weight: 800; }
+
+    .dpad { position: fixed; bottom: 98px; left: 14px; z-index: 25; display: none; grid-template-columns: repeat(3,42px); grid-template-rows: repeat(2,42px); gap: 4px; }
+    .dpad.show { display: grid; }
+    .dpad button { font-size: 15px; border-radius: 9px; }
+
+    .alert { position: fixed; top: 112px; left: 50%; transform: translateX(-50%); z-index: 35; padding: 4px 12px; font-size: 11px; font-weight: 700; background: #fef3c7; color: #92400e; border: 1px solid #d97706; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .alert.show { opacity: 1; }
+
+    .ov { position: fixed; inset: 0; z-index: 50; background: rgba(20,83,45,0.45); display: none; align-items: center; justify-content: center; padding: 14px; }
+    .ov.open { display: flex; }
+    .dlg { width: min(500px, 96vw); padding: 14px; }
+    .dh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .dh h2 { font-size: 15px; color: #14532d; }
+    .ds { font-size: 11px; color: #475569; margin-bottom: 10px; }
+    #bmap { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid rgba(21,128,61,0.28); cursor: crosshair; }
+    .dp { display: flex; justify-content: space-between; font-size: 11.5px; margin: 8px 0; font-weight: 700; }
+    .da { display: flex; justify-content: flex-end; gap: 8px; }
+
+    @media (max-width: 780px) {
+      .badge { top: 98px; font-size: 9.5px; }
+      .timer { top: 98px; min-width: 148px; }
+      #mm { width: 114px; height: 114px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="view"></div>
+  <div class="split" id="split"></div>
+  <div class="alert" id="alert">Chalet ahead — stay on the valley pass!</div>
+
+  <header class="bar glass">
+    <div class="brand">
+      <div class="dot"></div>
+      <h1>Alpine Valley &amp; River Pass</h1>
+    </div>
+    <div class="tabs">
+      <button class="a-green" id="v-race">Side-by-Side Race</button>
+      <button id="v-drive">Drive 3D</button>
+    </div>
+    <div class="grp">
+      <select id="map-switcher" aria-label="Switch Map" title="Switch Simulator Map">
+        <option value="index.html">Map: Single Intersection (Main)</option>
+        <option value="corridor.html">Map: 3-Intersection Corridor</option>
+        <option value="city_race.html">Map: City Race 3×3</option>
+        <option value="metro_map.html">Map: Metro 4×4 (Curvy + Bays)</option>
+        <option value="street_network.html">Map: Urban Street Network</option>
+        <option value="coastal_harbor.html">Map: Coastal Harbor & Bridges</option>
+        <option value="alpine_valley.html" selected>Map: Alpine Valley & River Pass</option>
+      </select>
+      <select id="sc">
+        <option value="pass_rush">Mountain Pass Rush</option>
+        <option value="river_cross">River Crossing Heavy</option>
+        <option value="balanced">Balanced Valley</option>
+        <option value="alpine_ev">Alpine Rescue EV</option>
+      </select>
+      <button class="a-amber" id="open-m">Route Map</button>
+      <button id="c-btn">Cam: Overhead (C)</button>
+      <button id="e-btn">Mode: Car (E)</button>
+      <button id="s-btn">Siren: Off</button>
+      <button id="x-btn">1×</button>
+      <button class="a-green" id="r-btn">Restart</button>
+      <button id="p-btn">Pause</button>
+    </div>
+  </header>
+
+  <div class="badge b-l glass" id="bl">FIXED TIMER (60s)<small>Uncoordinated Valley Lights</small></div>
+  <div class="badge b-r glass" id="br">ADAPTIVE + EV<small>Dynamic Switchback Flow</small></div>
+
+  <aside class="timer glass">
+    <div class="t-h" id="th">Route: V1 → V15</div>
+    <div class="t-row"><span>Fixed Timer</span><strong style="color:#b45309" id="tf">0.0s</strong></div>
+    <div class="t-row"><span>Adaptive + EV</span><strong style="color:#15803d" id="ta">0.0s</strong></div>
+    <div class="t-s" id="td">Navigating valley river pass...</div>
+  </aside>
+
+  <div class="hint glass" id="hint">
+    Drive: <span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> / Arrows •
+    Ambulance: <span class="k">E</span> • Cam: <span class="k">C</span> • Reset: <span class="k">R</span>
+  </div>
+  <div class="dpad" id="dpad">
+    <span></span><button data-k="u">▲</button><span></span>
+    <button data-k="l">◄</button><button data-k="d">▼</button><button data-k="r">►</button>
+  </div>
+
+  <aside class="mm-card glass" id="mmc">
+    <div class="mm-t">Valley Map • Click to Plan</div>
+    <canvas id="mm" width="152" height="152"></canvas>
+  </aside>
+
+  <div class="ov" id="ov">
+    <div class="dlg glass">
+      <div class="dh">
+        <h2>Alpine Valley Route Planner (V1–V15)</h2>
+        <button id="cl-m">Close</button>
+      </div>
+      <div class="ds">Pick any Start and Destination across the hairpin switchback pass, 3 stone river bridges, and 2 flat cobblestone plazas.</div>
+      <canvas id="bmap" width="460" height="400"></canvas>
+      <div class="dp">
+        <span>Start: <strong style="color:#15803d" id="ps">V1</strong></span>
+        <span>End: <strong style="color:#b91c1c" id="pe">V15</strong></span>
+      </div>
+      <div class="da">
+        <button id="ag-m">Pick Again</button>
+        <button class="a-green" id="go-m">Apply Route</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bot">
+    <div class="stats glass" id="bf">
+      <div class="st"><span>Avg Wait</span><strong id="fw">0.0s</strong></div>
+      <div class="st"><span>Queued</span><strong id="fq">0</strong></div>
+      <div class="st"><span>Trips</span><strong id="ft">0</strong></div>
+    </div>
+    <div class="stats glass" id="ba">
+      <div class="st"><span>Avg Wait</span><strong style="color:#15803d" id="aw">0.0s</strong></div>
+      <div class="st"><span>Queued</span><strong style="color:#15803d" id="aq">0</strong></div>
+      <div class="st"><span>Trips</span><strong style="color:#15803d" id="at">0</strong></div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. BRAND-NEW ALPINE VALLEY GRAPH (15 NODES, 3 RIVER BRIDGES)
+      //    Winding river flows from North to South at x ≈ -8..+10
+      // ============================================================
+      const V_NODES = [
+        // West Switchback Mountain Village
+        { id: 0,  x: -108, z:  58, kind: 'signal' },     // V1 (SW Pass Entry)
+        { id: 1,  x:  -70, z:  46, kind: 'signal' },     // V2
+        { id: 2,  x:  -96, z:   8, kind: 'signal' },     // V3 (Hairpin West)
+        { id: 3,  x:  -52, z:  -6, kind: 'signal' },     // V4
+        { id: 4,  x:  -34, z:  34, kind: 'plaza' },      // V5 (Flush West Plaza)
+        { id: 5,  x:  -88, z: -48, kind: 'signal' },     // V6 (Hairpin Upper)
+        { id: 6,  x:  -42, z: -56, kind: 'signal' },     // V7
+
+        // East Alpine Market Town
+        { id: 7,  x:   34, z:  48, kind: 'signal' },     // V8 (South Bridge East)
+        { id: 8,  x:   36, z:  -2, kind: 'signal' },     // V9 (Mid Bridge East)
+        { id: 9,  x:   38, z: -54, kind: 'plaza' },      // V10 (Flush East Plaza)
+        { id: 10, x:   78, z:  56, kind: 'signal' },     // V11
+        { id: 11, x:   92, z:  12, kind: 'signal' },     // V12
+        { id: 12, x:   82, z: -42, kind: 'signal' },     // V13
+        { id: 13, x:  112, z: -22, kind: 'signal' },     // V14
+        { id: 14, x:  108, z: -72, kind: 'signal' }      // V15 (NE Summit Lodge)
+      ];
+
+      const V_LINKS_DEF = [
+        // Dramatic West Hairpin S-Switchback Pass
+        [0, 1, 'pass', [0, 12]],
+        [0, 2, 'pass', [-14, 0]],
+        [2, 5, 'pass', [16, -6]],
+        [5, 6, 'pass', [0, -14]],
+        [1, 4, 'road', [4, 6]],
+        [2, 3, 'road', [4, -10]],
+        [3, 4, 'road', [8, 2]],
+        [3, 6, 'road', [-8, 0]],
+
+        // 3 Arched Stone Bridges over the Alpine River!
+        [4, 7, 'bridge', [0, 8]],
+        [3, 8, 'bridge', [0, -6]],
+        [6, 9, 'bridge', [0, -6]],
+
+        // East Alpine Market & Summit Boulevard
+        [7, 8, 'road', [-6, 0]],
+        [8, 9, 'road', [6, 0]],
+        [7, 10, 'pass', [0, 12]],
+        [8, 11, 'road', [4, -6]],
+        [9, 12, 'pass', [2, -10]],
+        [10, 11, 'pass', [12, 0]],
+        [11, 13, 'road', [10, 4]],
+        [12, 13, 'road', [2, 8]],
+        [12, 14, 'pass', [-6, -10]],
+        [13, 14, 'pass', [10, 0]]
+      ];
+
+      const V_LINKS = V_LINKS_DEF.map(([a, b, kind, bend], idx) => {
+        const na = V_NODES[a], nb = V_NODES[b];
+        const mx = (na.x + nb.x) / 2 + bend[0], mz = (na.z + nb.z) / 2 + bend[1];
+        const isBr = kind === 'bridge';
+        const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(na.x, 0, na.z), new THREE.Vector3(mx, isBr ? 1.7 : 0, mz), new THREE.Vector3(nb.x, 0, nb.z)]);
+        const w = kind === 'pass' ? 9.8 : isBr ? 9.4 : 7.4;
+        const len = curve.getLength(), samples = [];
+        for (let i = 0; i <= 22; i++) { const p = curve.getPointAt(i / 22); samples.push([p.x, p.z]); }
+        return { idx, a, b, kind, isBr, width: w, len, curve, samples };
+      });
+
+      const V_GRAPH = V_NODES.map(() => []);
+      V_LINKS.forEach(l => { V_GRAPH[l.a].push({ to: l.b, link: l, dir: 1 }); V_GRAPH[l.b].push({ to: l.a, link: l, dir: -1 }); });
+
+      function riverX(z) { return Math.sin(z * 0.032) * 8.5; }
+
+      function dijkstra(s, e) {
+        if (s === e) return { nodes: [s], segs: [] };
+        const d = V_NODES.map(() => Infinity), prev = V_NODES.map(() => null), vis = V_NODES.map(() => false);
+        d[s] = 0;
+        for (let i = 0; i < V_NODES.length; i++) {
+          let u = -1, best = Infinity;
+          for (let j = 0; j < V_NODES.length; j++) if (!vis[j] && d[j] < best) { best = d[j]; u = j; }
+          if (u === -1 || u === e) break;
+          vis[u] = true;
+          for (const nx of V_GRAPH[u]) {
+            const alt = d[u] + nx.link.len * (nx.link.kind === 'pass' ? 0.94 : 1.0);
+            if (alt < d[nx.to]) { d[nx.to] = alt; prev[nx.to] = { u, link: nx.link, dir: nx.dir }; }
+          }
+        }
+        const segs = [], nodes = [e]; let cur = e;
+        while (prev[cur]) { segs.unshift({ link: prev[cur].link, dir: prev[cur].dir, to: cur }); cur = prev[cur].u; nodes.unshift(cur); }
+        return { nodes, segs };
+      }
+
+      function flatPts(rt) {
+        const pts = [];
+        rt.segs.forEach((sg, si) => {
+          for (let i = si === 0 ? 0 : 1; i <= 18; i++) {
+            const t = sg.dir === 1 ? i / 18 : 1 - i / 18, p = sg.link.curve.getPointAt(t);
+            pts.push([p.x, p.y, p.z, sg.to]);
+          }
+        });
+        if (!pts.length) pts.push([V_NODES[0].x, 0, V_NODES[0].z, 0]);
+        return pts;
+      }
+
+      function distToRoads(px, pz) {
+        let best = Infinity;
+        for (const l of V_LINKS) {
+          for (let i = 0; i < l.samples.length - 1; i++) {
+            const [ax, az] = l.samples[i], [bx, bz] = l.samples[i + 1];
+            const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1;
+            const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / l2));
+            best = Math.min(best, Math.hypot(px - (ax + vx * t), pz - (az + vz * t)) - l.width / 2);
+          }
+        }
+        for (const n of V_NODES) best = Math.min(best, Math.hypot(px - n.x, pz - n.z) - (n.kind === 'plaza' ? 12.8 : 8.5));
+        return best;
+      }
+
+      // Warm Timber & Cream Alpine Chalets (guaranteed clear of roads AND river!)
+      const WALL_COLS = [0xfef3c7, 0xfde68a, 0xe7e5e4, 0xd6d3d1, 0xf5f5f4, 0xfed7aa];
+      const GABLE_COLS = [0x991b1b, 0x78350f, 0x166534, 0x9a3412, 0x334155];
+      const CHALETS = [];
+      (function buildChalets() {
+        let sd = 6021; const rn = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+        for (let gx = -112; gx <= 112; gx += 16) {
+          for (let gz = -72; gz <= 70; gz += 16) {
+            const x = gx + (rn() - 0.5) * 4, z = gz + (rn() - 0.5) * 4;
+            if (Math.abs(x - riverX(z)) < 16) continue; // keep river banks clear
+            const w = 6.8 + rn() * 4.2, d = 6.8 + rn() * 4.2;
+            if (distToRoads(x, z) < Math.hypot(w / 2, d / 2) + 3.4) continue;
+            if (CHALETS.some(o => Math.abs(x - o.x) < (w + o.w) / 2 + 2 && Math.abs(z - o.z) < (d + o.d) / 2 + 2)) continue;
+            CHALETS.push({ x, z, w, d, h: 6.5 + rn() * 11, wall: WALL_COLS[Math.floor(rn() * WALL_COLS.length)], roof: GABLE_COLS[Math.floor(rn() * GABLE_COLS.length)], minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+          }
+        }
+      })();
+
+      // ============================================================
+      // 2. PROCEDURAL ALPINE TEXTURES (MEADOW, RIVER, ASPHALT, TIMBER, STONE)
+      // ============================================================
+      function mkMeadowTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+        g.fillStyle = '#4d7c0f'; g.fillRect(0, 0, 256, 256);
+        let s = 222; const rn = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+        for (let i = 0; i < 11000; i++) {
+          g.fillStyle = rn() > 0.55 ? '#65a30d' : rn() > 0.2 ? '#3f6212' : '#84cc16';
+          g.fillRect(rn() * 256, rn() * 256, 2.2, 3);
+        }
+        // Subtle tiny wildflowers
+        for (let i = 0; i < 60; i++) { g.fillStyle = i % 2 === 0 ? '#fef08a' : '#f8fafc'; g.fillRect(rn() * 256, rn() * 256, 2.5, 2.5); }
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 16); return t;
+      }
+      function mkRiverTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+        g.fillStyle = '#0284c7'; g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 60; i++) {
+          const x = (i / 60) * 256;
+          g.strokeStyle = i % 2 === 0 ? 'rgba(224,242,254,0.5)' : 'rgba(12,74,110,0.35)'; g.lineWidth = 2.5;
+          g.beginPath(); for (let y = 0; y <= 256; y += 16) g.lineTo(x + Math.sin(y * 0.06 + i) * 3, y); g.stroke();
+        }
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 10); return t;
+      }
+      function mkMtnAsphalt() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+        g.fillStyle = '#1f2937'; g.fillRect(0, 0, 256, 256);
+        let s = 444; const rn = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+        for (let i = 0; i < 11500; i++) { const v = 22 + Math.floor(rn() * 40); g.fillStyle = `rgb(${v},${v + 4},${v + 10})`; g.fillRect(rn() * 256, rn() * 256, 1.8, 1.8); }
+        g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(4, 0, 4, 256); g.fillRect(248, 0, 4, 256);
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+      }
+      function mkTimberTex() {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = 'rgba(120,53,15,0.35)'; g.lineWidth = 3;
+        for (let y = 0; y <= 128; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); }
+        for (let y = 10; y < 120; y += 32) for (let x = 14; x < 118; x += 28) {
+          g.fillStyle = '#78350f'; g.fillRect(x - 2, y - 2, 16, 18);
+          g.fillStyle = '#fde68a'; g.fillRect(x, y, 12, 14);
+        }
+        return new THREE.CanvasTexture(c);
+      }
+      function mkStonePlaza() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+        g.fillStyle = '#a8a29e'; g.fillRect(0, 0, 256, 256);
+        for (let r = 0; r < 16; r++) for (let col = -1; col < 9; col++) {
+          const v = 185 + ((r * 13 + col * 7) % 36); g.fillStyle = `rgb(${v},${v - 5},${v - 12})`;
+          g.fillRect(col * 32 + (r % 2) * 16 + 1.5, r * 16 + 1.5, 29, 13);
+        }
+        const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t;
+      }
+
+      const meadowTex = mkMeadowTex(), riverTex = mkRiverTex(), mtnRoadTex = mkMtnAsphalt(), timberTex = mkTimberTex(), stoneTex = mkStonePlaza();
+
+      // ============================================================
+      // 3. STATE, THREE.JS & VEHICLES
+      // ============================================================
+      let sN = 0, eN = 14, rt = dijkstra(sN, eN), rPts = flatPts(rt);
+      let pkS = sN, pkE = eN, pkOne = true;
+      let vMode = 'race', cMode = 'overhead', scen = 'pass_rush', isEV = false, siren = false, spd = 1, paused = false, alT = 0;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.setScissorTest(true);
+      document.getElementById('view').appendChild(renderer.domElement);
+
+      const cL = new THREE.PerspectiveCamera(46, 1, 0.4, 640);
+      const cR = new THREE.PerspectiveCamera(46, 1, 0.4, 640);
+      const cF = new THREE.PerspectiveCamera(50, 1, 0.4, 640);
+      const CARS = [0xb91c1c, 0x1d4ed8, 0xd97706, 0x0f766e, 0x6d28d9, 0xbe123c, 0xca8a04];
+
+      function buildCar(col, ev, ring) {
+        const g = new THREE.Group();
+        const bm = new THREE.MeshStandardMaterial({ color: ev ? 0xffffff : col, roughness: 0.28, metalness: 0.35 });
+        const gm = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+        const tm = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 });
+        const rm = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.85, roughness: 0.22 });
+        const len = ev ? 4.8 : 4.1;
+        const b = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.62, len), bm); b.position.y = 0.55; g.add(b);
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.26, ev ? 1.0 : 1.25), bm); hood.position.set(0, 0.86, ev ? 1.55 : 1.34); g.add(hood);
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(1.8, ev ? 1.12 : 0.62, ev ? 3.2 : 2.0), bm); cb.position.set(0, ev ? 1.36 : 1.08, ev ? -0.3 : -0.15); g.add(cb);
+        const ws = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.4, 0.08), gm); ws.position.set(0, ev ? 1.4 : 1.1, ev ? 1.32 : 0.86); g.add(ws);
+        const rearWs = ws.clone(); rearWs.position.z = ev ? -1.92 : -1.16; g.add(rearWs);
+        const sideWs = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.38, ev ? 1.35 : 1.72), gm); sideWs.position.set(0, ev ? 1.48 : 1.16, ev ? 0.55 : -0.18); g.add(sideWs);
+        [[-1.02, 1.3], [1.02, 1.3], [-1.02, -1.3], [1.02, -1.3]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 10), tm); w.rotation.z = Math.PI / 2; w.position.set(wx, 0.34, wz); g.add(w);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.275, 10), rm); rim.rotation.z = Math.PI / 2; rim.position.set(wx, 0.34, wz); g.add(rim);
+        });
+        const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.18, 0.26), tm); frontBumper.position.set(0, 0.38, len / 2 + 0.05); g.add(frontBumper);
+        const rearBumper = frontBumper.clone(); rearBumper.position.z = -len / 2 - 0.05; g.add(rearBumper);
+        const headMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+        const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        [-0.68, 0.68].forEach(x => {
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), headMat); head.position.set(x, 0.72, len / 2 + 0.08); g.add(head);
+          const tail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), tailMat); tail.position.set(x, 0.72, -len / 2 - 0.08); g.add(tail);
+        });
+        let bR = null, bB = null;
+        if (ev) {
+          const rm = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+          const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.26), rm); c1.position.set(0, 1.95, -0.5); g.add(c1);
+          const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.9), rm); c2.position.set(0, 1.95, -0.5); g.add(c2);
+          bR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2.2 })); bR.position.set(-0.34, 2.02, 0.82); g.add(bR);
+          bB = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.3), new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.1 })); bB.position.set(0.34, 2.02, 0.82); g.add(bB);
+        }
+        if (ring) {
+          const rg = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.6, 26), new THREE.MeshBasicMaterial({ color: ev ? 0xef4444 : 0x15803d, side: THREE.DoubleSide }));
+          rg.rotation.x = -Math.PI / 2; rg.position.y = 0.2; g.add(rg);
+        }
+        return { g, bR, bB };
+      }
+
+      // ============================================================
+      // 4. BUILD ALPINE VALLEY 3D WORLD
+      // ============================================================
+      function makeWorld(mode) {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xcffafe);
+        scene.fog = new THREE.Fog(0xcffafe, 280, 620);
+
+        scene.add(new THREE.HemisphereLight(0xfffbeb, 0x3f6212, 0.95));
+        const sun = new THREE.DirectionalLight(0xfffbeb, 0.92); sun.position.set(110, 190, 90); scene.add(sun);
+
+        // Textured Alpine Meadow Base
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(580, 580), new THREE.MeshStandardMaterial({ map: meadowTex, roughness: 0.96, side: THREE.DoubleSide }));
+        ground.rotation.x = -Math.PI / 2; ground.position.y = -0.15; scene.add(ground);
+
+        // Winding textured river ribbon cutting down the valley
+        const rivPts = [];
+        for (let z = -150; z <= 150; z += 18) rivPts.push(new THREE.Vector3(riverX(z), -0.06, z));
+        const rivCurve = new THREE.CatmullRomCurve3(rivPts);
+
+        function addRib(curve, width, lift, mat, segs) {
+          const pos = [], uvs = [], idx = [], up = new THREE.Vector3(0, 1, 0);
+          const vRep = Math.max(1, curve.getLength() / 10);
+          for (let i = 0; i <= segs; i++) {
+            const t = i / segs, p = curve.getPointAt(t), tan = curve.getTangentAt(t).normalize(), rgt = new THREE.Vector3().crossVectors(tan, up).normalize();
+            const L = p.clone().addScaledVector(rgt, -width / 2), R = p.clone().addScaledVector(rgt, width / 2);
+            pos.push(L.x, p.y + lift, L.z, R.x, p.y + lift, R.z);
+            uvs.push(0, t * vRep, 1, t * vRep);
+            if (i < segs) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          geo.setIndex(idx); geo.computeVertexNormals();
+          scene.add(new THREE.Mesh(geo, mat));
+        }
+
+        addRib(rivCurve, 22, 0.0, new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xd6d3d1, roughness: 0.9, side: THREE.DoubleSide }), 60);
+        addRib(rivCurve, 16, 0.04, new THREE.MeshStandardMaterial({ map: riverTex, roughness: 0.2, metalness: 0.22, side: THREE.DoubleSide }), 60);
+
+        // Textured Mountain Roads & Arched Stone Bridges
+        const rMat = new THREE.MeshStandardMaterial({ map: mtnRoadTex, color: 0xcbd5e1, roughness: 0.86, side: THREE.DoubleSide });
+        const stoneEdge = new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xe7e5e4, roughness: 0.85, side: THREE.DoubleSide });
+        const yDash = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+        V_LINKS.forEach(l => {
+          addRib(l.curve, l.width + 1.4, 0.06, stoneEdge, 36);
+          addRib(l.curve, l.width, 0.11, rMat, 36);
+          const dc = Math.max(3, Math.floor(l.len / 7.2));
+          for (let i = 1; i < dc; i++) {
+            const p = l.curve.getPointAt(i / dc), tan = l.curve.getTangentAt(i / dc).normalize();
+            const d = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 2.3), yDash);
+            d.position.set(p.x, p.y + 0.14, p.z); d.rotation.y = Math.atan2(tan.x, tan.z); scene.add(d);
+            if (l.isBr) {
+              const rgt = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+              [-1, 1].forEach(sd => {
+                const wall = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.15, 0.32), stoneEdge);
+                wall.position.set(p.x + rgt.x * sd * (l.width / 2 + 0.5), p.y + 0.58, p.z + rgt.z * sd * (l.width / 2 + 0.5));
+                scene.add(wall);
+              });
+            }
+          }
+        });
+
+        // Layered Valley Mountain Ridges framing outer edge (strictly outside roads!)
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.92 });
+        const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+        [[-142, -92, 34, 48], [-146, 86, 30, 38], [146, -88, 36, 52], [142, 82, 28, 36], [-148, 0, 26, 42]].forEach(([mx, mz, mr, mh]) => {
+          const mtn = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 7), rockMat); mtn.position.set(mx, mh / 2 - 1, mz); scene.add(mtn);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.36, mh * 0.36, 7), snowMat); cap.position.set(mx, mh * 0.82 - 1, mz); scene.add(cap);
+        });
+
+        // Pine trees outside roads/river
+        const trunkM = new THREE.MeshStandardMaterial({ color: 0x78350f }), pineM = new THREE.MeshStandardMaterial({ color: 0x166534 });
+        for (let i = 0; i < 38; i++) {
+          const tx = -126 + ((i * 53) % 252), tz = -88 + ((i * 71) % 176);
+          if (Math.abs(tx - riverX(tz)) < 15 || distToRoads(tx, tz) < 7.5 || CHALETS.some(c => Math.hypot(tx - c.x, tz - c.z) < 9)) continue;
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 6), trunkM); tr.position.set(tx, 1.1, tz); scene.add(tr);
+          const cn = new THREE.Mesh(new THREE.ConeGeometry(2.1, 5.5, 7), pineM); cn.position.set(tx, 4.2, tz); scene.add(cn);
+        }
+
+        // Warm Alpine Chalets with Pitched Roofs
+        CHALETS.forEach(b => {
+          const wm = new THREE.MeshStandardMaterial({ color: b.wall, map: timberTex, roughness: 0.58 });
+          const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), wm); m.position.set(b.x, b.h / 2, b.z); scene.add(m);
+          const rm = new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.65 });
+          const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.max(b.w, b.d) * 0.74, 3.0, 4), rm); rf.rotation.y = Math.PI / 4; rf.position.set(b.x, b.h + 1.5, b.z); scene.add(rf);
+        });
+
+        const sPin = new THREE.Mesh(new THREE.RingGeometry(4.5, 6.2, 28), new THREE.MeshBasicMaterial({ color: 0x15803d, side: THREE.DoubleSide }));
+        sPin.rotation.x = -Math.PI / 2; sPin.position.y = 0.28; scene.add(sPin);
+        const ePin = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 4.2, 22, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.52, side: THREE.DoubleSide }));
+        scene.add(ePin);
+
+        // Intersections, 2 Flush Cobblestone Plazas & 3D Traffic Poles
+        const pMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, metalness: 0.6, roughness: 0.35 });
+        const hMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4 });
+        const nodes = V_NODES.map((n, i) => {
+          const ewMat = new THREE.MeshBasicMaterial({ color: 0x22c55e }), nsMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+          const pulseMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0, side: THREE.DoubleSide });
+          const ewL = [], nsL = [];
+          if (n.kind === 'plaza') {
+            const disk = new THREE.Mesh(new THREE.CircleGeometry(12.2, 40), new THREE.MeshStandardMaterial({ map: mtnRoadTex, color: 0xcbd5e1, roughness: 0.88, side: THREE.DoubleSide }));
+            disk.rotation.x = -Math.PI / 2; disk.position.set(n.x, 0.1, n.z); scene.add(disk);
+            const flatC = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 5.1, 0.5, 32), new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85 }));
+            flatC.position.set(n.x, 0.31, n.z); scene.add(flatC);
+            const ring = new THREE.Mesh(new THREE.RingGeometry(4.8, 5.4, 32), new THREE.MeshBasicMaterial({ color: 0xd97706, side: THREE.DoubleSide }));
+            ring.rotation.x = -Math.PI / 2; ring.position.set(n.x, 0.116, n.z); scene.add(ring);
+          } else {
+            const pad = new THREE.Mesh(new THREE.CircleGeometry(7.2, 24), new THREE.MeshStandardMaterial({ map: mtnRoadTex, color: 0xcbd5e1, roughness: 0.88, side: THREE.DoubleSide }));
+            pad.rotation.x = -Math.PI / 2; pad.position.set(n.x, 0.095, n.z); scene.add(pad);
+            const bEW = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.14, 0.7), ewMat); bEW.position.set(n.x, 0.16, n.z); scene.add(bEW);
+            const bNS = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 8.5), nsMat); bNS.position.set(n.x, 0.16, n.z); scene.add(bNS);
+            const mkP = (ox, oz, ry, arr) => {
+              const pg = new THREE.Group(); pg.position.set(n.x + ox, 0, n.z + oz); pg.rotation.y = ry;
+              const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 5.2, 7), pMat); p.position.y = 2.6; pg.add(p);
+              const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 2.0), pMat); arm.position.set(0, 5.0, 0.9); pg.add(arm);
+              const box = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.85, 0.52), hMat); box.position.set(0, 4.5, 1.8); pg.add(box);
+              const mkL = (yo, hx) => { const lm = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: hx, emissiveIntensity: 0.1 }); const s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), lm); s.position.set(0, 4.5 + yo, 2.08); pg.add(s); return lm; };
+              arr.push({ r: mkL(0.54, 0xef4444), y: mkL(0, 0xf59e0b), g: mkL(-0.54, 0x22c55e) }); scene.add(pg);
+            };
+            mkP(-5.8, 5.8, Math.PI / 2, ewL); mkP(5.8, -5.8, -Math.PI / 2, ewL);
+            mkP(5.8, 5.8, Math.PI, nsL); mkP(-5.8, -5.8, 0, nsL);
+          }
+          const pulse = new THREE.Mesh(new THREE.RingGeometry(7.0, 8.4, 24), pulseMat);
+          pulse.rotation.x = -Math.PI / 2; pulse.position.set(n.x, 0.3, n.z); scene.add(pulse);
+          return { id: i, x: n.x, z: n.z, kind: n.kind, phase: i % 2 === 0 ? 'EW' : 'NS', state: 'GREEN', timeInState: (i * 5) % 24, timeInGreen: (i * 5) % 24, emptyT: 0, evA: 0, ewMat, nsMat, pulseMat, ewL, nsL };
+        });
+
+        const autoCar = buildCar(0x15803d, false, true), autoEV = buildCar(0xffffff, true, true);
+        scene.add(autoCar.g); scene.add(autoEV.g);
+        const rLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x15803d }));
+        rLine.position.y = 0.35; scene.add(rLine);
+        return { mode, scene, nodes, cars: [], auto: { x: V_NODES[0].x, y: 0, z: V_NODES[0].z, idx: 1, spd: 0, ang: 0, done: false, t: 0, c: autoCar, e: autoEV }, rLine, sPin, ePin, stats: { trips: 0, wait: 0, q: 0 } };
+      }
+
+      const wF = makeWorld('fixed'), wA = makeWorld('adaptive');
+
+      // ============================================================
+      // 5. SIMULATION, INPUT, SIREN, COLLISION & CAMERAS
+      // ============================================================
+      let aCtx = null, osc = null, gain = null;
+      function tickS() {
+        if (!siren || !isEV || paused) { if (gain && aCtx) gain.gain.setTargetAtTime(0, aCtx.currentTime, 0.08); return; }
+        try {
+          if (!aCtx) { aCtx = new (window.AudioContext || window.webkitAudioContext)(); osc = aCtx.createOscillator(); gain = aCtx.createGain(); osc.type = 'sawtooth'; gain.gain.value = 0; osc.connect(gain); gain.connect(aCtx.destination); osc.start(); }
+          if (aCtx.state === 'suspended') aCtx.resume();
+          osc.frequency.setTargetAtTime(640 + Math.sin(performance.now() * 0.0065) * 190, aCtx.currentTime, 0.03); gain.gain.setTargetAtTime(0.03, aCtx.currentTime, 0.05);
+        } catch (error) {
+          console.warn('Siren audio unavailable', error);
+        }
+      }
+
+      const keys = { u: false, d: false, l: false, r: false };
+      window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.u = true; if (k === 's' || e.key === 'ArrowDown') keys.d = true;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.l = true; if (k === 'd' || e.key === 'ArrowRight') keys.r = true;
+        if (k === 'c') nextC(); if (k === 'e') flipE(); if (k === 'r') resetAll();
+      });
+      window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.u = false; if (k === 's' || e.key === 'ArrowDown') keys.d = false;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.l = false; if (k === 'd' || e.key === 'ArrowRight') keys.r = false;
+      });
+      document.querySelectorAll('#dpad button').forEach(b => {
+        const k = b.dataset.k;
+        b.addEventListener('mousedown', () => keys[k] = true); b.addEventListener('mouseup', () => keys[k] = false); b.addEventListener('mouseleave', () => keys[k] = false);
+        b.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; }, { passive: false }); b.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; }, { passive: false });
+      });
+
+      function hitChalet(x, z, r) { return CHALETS.some(b => { const cx = Math.max(b.minX, Math.min(x, b.maxX)), cz = Math.max(b.minZ, Math.min(z, b.maxZ)); return Math.hypot(x - cx, z - cz) < r; }); }
+      function onValleyRoad(nx, nz) {
+        for (const n of V_NODES) {
+          const d = Math.hypot(nx - n.x, nz - n.z);
+          if (n.kind === 'plaza') { if (d < 5.7) return false; if (d <= 12.2) return true; }
+          else if (d <= 7.8) return true;
+        }
+        for (const l of V_LINKS) {
+          const hw = l.width / 2 - 0.5;
+          for (let i = 0; i < l.samples.length - 1; i++) {
+            const [ax, az] = l.samples[i], [bx, bz] = l.samples[i + 1];
+            const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1;
+            const t = Math.max(0, Math.min(1, ((nx - ax) * vx + (nz - az) * vz) / l2));
+            if (Math.hypot(nx - (ax + vx * t), nz - (az + vz * t)) <= hw) return true;
+          }
+        }
+        return false;
+      }
+      function setCam(cam, w, snap) {
+        const a = w.auto; let tx, ty, tz, lx, ly, lz;
+        if (cMode === 'overhead') { tx = a.x; ty = 152; tz = a.z + 52; lx = a.x; ly = 0; lz = a.z; }
+        else if (cMode === 'chase') { tx = a.x - Math.sin(a.ang) * 20; ty = a.y + 12; tz = a.z - Math.cos(a.ang) * 20; lx = a.x + Math.sin(a.ang) * 14; ly = a.y + 1.5; lz = a.z + Math.cos(a.ang) * 14; }
+        else { tx = a.x + Math.sin(a.ang) * 0.7; ty = a.y + (isEV ? 2.5 : 2.0); tz = a.z + Math.cos(a.ang) * 0.7; lx = a.x + Math.sin(a.ang) * 30; ly = a.y + 1.5; lz = a.z + Math.cos(a.ang) * 30; }
+        if (snap) cam.position.set(tx, ty, tz); else cam.position.lerp(new THREE.Vector3(tx, ty, tz), 0.16);
+        cam.lookAt(lx, ly, lz);
+      }
+      function nextC() {
+        const o = ['overhead', 'chase', 'driver']; cMode = o[(o.indexOf(cMode) + 1) % 3];
+        document.getElementById('c-btn').textContent = `Cam: ${{ overhead: 'Overhead', chase: 'Chase 3D', driver: 'Driver POV' }[cMode]} (C)`;
+        setCam(cL, wF, true); setCam(cR, wA, true); setCam(cF, wA, true);
+      }
+
+      let rng = 8801; const sr = () => { rng = (rng * 1664525 + 1013904223) >>> 0; return rng / 4294967296; };
+      function syncA(w) {
+        const a = w.auto; a.c.g.visible = !isEV; a.e.g.visible = isEV;
+        const m = isEV ? a.e : a.c; m.g.position.set(a.x, a.y + 0.14, a.z); m.g.rotation.y = a.ang;
+        if (isEV && m.bR) { const fl = Math.sin(performance.now() * 0.022) > 0; m.bR.material.emissiveIntensity = fl ? 2.4 : 0.1; m.bB.material.emissiveIntensity = fl ? 0.1 : 2.4; }
+      }
+      function resetW(w) {
+        w.cars.forEach(c => w.scene.remove(c.m)); w.cars = []; w.stats = { trips: 0, wait: 0, q: 0 };
+        w.nodes.forEach((n, i) => { n.phase = i % 2 === 0 ? 'EW' : 'NS'; n.state = 'GREEN'; n.timeInState = (i * 5) % 24; n.timeInGreen = (i * 5) % 24; n.emptyT = 0; n.evA = 0; });
+        w.sPin.position.set(V_NODES[sN].x, 0.28, V_NODES[sN].z); w.ePin.position.set(V_NODES[eN].x, 11, V_NODES[eN].z);
+        const a = w.auto; a.x = rPts[0][0]; a.y = rPts[0][1]; a.z = rPts[0][2]; a.idx = 1; a.spd = 0; a.done = false; a.t = 0;
+        if (rPts.length > 1) a.ang = Math.atan2(rPts[1][0] - a.x, rPts[1][2] - a.z);
+        w.rLine.geometry.dispose(); w.rLine.geometry = new THREE.BufferGeometry().setFromPoints(rPts.map(p => new THREE.Vector3(p[0], p[1] + 0.12, p[2]))); syncA(w);
+      }
+      function resetAll() {
+        rng = 8801; rt = dijkstra(sN, eN); rPts = flatPts(rt); resetW(wF); resetW(wA);
+        const nc = scen === 'balanced' ? 24 : 34;
+        for (let i = 0; i < nc; i++) {
+          const lk = V_LINKS[i % V_LINKS.length], dir = i % 2 === 0 ? 1 : -1, t0 = 0.15 + sr() * 0.7, col = CARS[Math.floor(sr() * CARS.length)];
+          [wF, wA].forEach(w => { const v = buildCar(col, false, false); w.scene.add(v.g); w.cars.push({ link: lk, dir, t: t0, spd: 6 + sr() * 3, wait: 0, m: v.g, x: 0, z: 0, ang: 0, from: dir === 1 ? lk.a : lk.b, to: dir === 1 ? lk.b : lk.a }); });
+        }
+        setCam(cL, wF, true); setCam(cR, wA, true); setCam(cF, wA, true);
+        document.getElementById('th').textContent = `Route: V${sN + 1} → V${eN + 1}`;
+      }
+
+      function stepW(w, dt, raw, drive) {
+        const adp = w.mode === 'adaptive', upV = new THREE.Vector3(0, 1, 0);
+        for (const n of w.nodes) {
+          if (n.kind === 'plaza') continue;
+          let qE = 0, qN = 0, ewWait = 0, nsWait = 0, evP = null;
+          for (const c of w.cars) {
+            if (c.to !== n.id || Math.hypot(c.x - n.x, c.z - n.z) >= 26 || c.spd >= 2) continue;
+            if (Math.abs(Math.sin(c.ang)) >= Math.abs(Math.cos(c.ang))) {
+              qE++;
+              ewWait = Math.max(ewWait, c.wait);
+            } else {
+              qN++;
+              nsWait = Math.max(nsWait, c.wait);
+            }
+          }
+          if (adp && isEV && !w.auto.done && Math.hypot(w.auto.x - n.x, w.auto.z - n.z) < 46) evP = Math.abs(Math.sin(w.auto.ang)) >= Math.abs(Math.cos(w.auto.ang)) ? 'EW' : 'NS';
+          n.evA = evP ? 1 : Math.max(0, n.evA - dt * 2); n.timeInState += dt;
+          if (n.state === 'GREEN') {
+            n.timeInGreen += dt; const qC = n.phase === 'EW' ? qE : qN, qO = n.phase === 'EW' ? qN : qE;
+            n.emptyT = qC === 0 ? n.emptyT + dt : 0;
+            const decision = window.TrafficPolicy.decide({
+              fixed: !adp,
+              timeInGreen: n.timeInGreen,
+              activeQ: qC,
+              oppQ: qO,
+              activeWait: n.phase === 'EW' ? ewWait : nsWait,
+              oppWait: n.phase === 'EW' ? nsWait : ewWait,
+              activeEV: evP === n.phase,
+              oppEV: evP !== null && evP !== n.phase,
+              arrivalActive: (() => {
+                const d = Math.hypot(w.auto.x - n.x, w.auto.z - n.z);
+                const phase = Math.abs(Math.sin(w.auto.ang)) >= Math.abs(Math.cos(w.auto.ang)) ? 'EW' : 'NS';
+                return d < 58 && phase === n.phase ? d / Math.max(3, w.auto.spd) : 0;
+              })(),
+              arrivalOpp: (() => {
+                const d = Math.hypot(w.auto.x - n.x, w.auto.z - n.z);
+                const phase = Math.abs(Math.sin(w.auto.ang)) >= Math.abs(Math.cos(w.auto.ang)) ? 'EW' : 'NS';
+                return d < 58 && phase !== n.phase ? d / Math.max(3, w.auto.spd) : 0;
+              })(),
+              emptyActiveTime: n.emptyT
+            });
+            const sw = decision.switch;
+            if (sw) { n.state = 'YELLOW'; n.timeInState = 0; }
+          } else if (n.state === 'YELLOW' && n.timeInState >= 2.2) { n.state = 'ALL_RED'; n.timeInState = 0; }
+          else if (n.state === 'ALL_RED' && n.timeInState >= 1.2) { n.phase = n.phase === 'EW' ? 'NS' : 'EW'; n.state = 'GREEN'; n.timeInState = 0; n.timeInGreen = 0; n.emptyT = 0; }
+          const ec = n.phase === 'EW' ? (n.state === 'GREEN' ? 0x22c55e : n.state === 'YELLOW' ? 0xf59e0b : 0xef4444) : 0xef4444;
+          const nc = n.phase === 'NS' ? (n.state === 'GREEN' ? 0x22c55e : n.state === 'YELLOW' ? 0xf59e0b : 0xef4444) : 0xef4444;
+          n.ewMat.color.setHex(ec); n.nsMat.color.setHex(nc); n.pulseMat.opacity = n.evA > 0.1 ? 0.35 + Math.sin(performance.now() * 0.015) * 0.25 : 0;
+          n.ewL.forEach(L => { L.r.emissiveIntensity = ec === 0xef4444 ? 2.2 : 0.08; L.y.emissiveIntensity = ec === 0xf59e0b ? 2.2 : 0.08; L.g.emissiveIntensity = ec === 0x22c55e ? 2.2 : 0.08; });
+          n.nsL.forEach(L => { L.r.emissiveIntensity = nc === 0xef4444 ? 2.2 : 0.08; L.y.emissiveIntensity = nc === 0xf59e0b ? 2.2 : 0.08; L.g.emissiveIntensity = nc === 0x22c55e ? 2.2 : 0.08; });
+        }
+
+        let qc = 0;
+        for (const c of w.cars) {
+          const p = c.link.curve.getPointAt(c.t), tan = c.link.curve.getTangentAt(c.t).normalize(), rgt = new THREE.Vector3().crossVectors(tan, upV).normalize();
+          const off = (c.link.kind === 'road' ? 1.8 : 2.25) * c.dir;
+          c.x = p.x + rgt.x * off; c.z = p.z + rgt.z * off; c.ang = Math.atan2(tan.x * c.dir, tan.z * c.dir);
+          const nd = w.nodes[c.to], dn = Math.hypot(c.x - nd.x, c.z - nd.z);
+          let tgt = c.link.kind === 'road' ? 8.2 : 11.2;
+          if (nd.kind !== 'plaza' && dn < 14 && dn > 6.5) {
+            const ph = Math.abs(Math.sin(c.ang)) >= Math.abs(Math.cos(c.ang)) ? 'EW' : 'NS';
+            if (!(nd.phase === ph && nd.state === 'GREEN')) tgt = Math.min(tgt, dn < 9.5 ? 0 : (dn - 8.5) * 1.5);
+          }
+          for (const o of w.cars) { if (o !== c && o.link === c.link && o.dir === c.dir) { const ds = (o.t - c.t) * c.dir * c.link.len; if (ds > 0 && ds < 7.2) tgt = Math.min(tgt, ds < 5.2 ? 0 : o.spd); } }
+          c.spd += (tgt - c.spd) * Math.min(1, dt * 6); if (c.spd < 1.5) { c.wait += dt; qc++; }
+          c.t += (c.spd / Math.max(8, c.link.len)) * c.dir * dt;
+          if (c.t >= 1 || c.t <= 0) {
+            const arr = c.to, opts = V_GRAPH[arr].filter(o => o.to !== c.from), pool = opts.length ? opts : V_GRAPH[arr];
+            const nxt = pool[Math.floor(sr() * pool.length)];
+            w.stats.trips++; w.stats.wait += c.wait; c.wait = 0; c.link = nxt.link; c.dir = nxt.dir; c.t = nxt.dir === 1 ? 0.02 : 0.98; c.from = arr; c.to = nxt.to;
+          }
+          c.m.position.set(c.x, p.y + 0.14, c.z); c.m.rotation.y = c.ang;
+        }
+        w.stats.q = qc;
+
+        const a = w.auto;
+        if (drive) {
+          if (!a.done) a.t += raw;
+          const mx = isEV ? 24 : 18.5;
+          if (keys.u) a.spd = Math.min(mx, a.spd + 24 * raw); else if (keys.d) a.spd = Math.max(-10, a.spd - 26 * raw); else a.spd *= Math.max(0, 1 - 3.6 * raw);
+          if (Math.abs(a.spd) > 0.3) { const td = a.spd >= 0 ? 1 : -1; if (keys.l) a.ang += 2.2 * td * raw; if (keys.r) a.ang -= 2.2 * td * raw; }
+          const nx = Math.max(-124, Math.min(126, a.x + Math.sin(a.ang) * a.spd * raw)), nz = Math.max(-80, Math.min(72, a.z + Math.cos(a.ang) * a.spd * raw));
+          const okV = (px, pz) => !hitChalet(px, pz, 1.8) && onValleyRoad(px, pz);
+          if (okV(nx, nz)) { a.x = nx; a.z = nz; }
+          else if (okV(nx, a.z)) { a.x = nx; a.spd *= 0.72; alT = 0.6; }
+          else if (okV(a.x, nz)) { a.z = nz; a.spd *= 0.72; alT = 0.6; }
+          else { a.spd *= -0.2; alT = 0.7; }
+          a.y = Math.abs(nx - riverX(nz)) < 14 ? 0.95 : 0;
+          if (Math.hypot(a.x - V_NODES[eN].x, a.z - V_NODES[eN].z) < 8) a.done = true;
+          syncA(w);
+        } else if (!a.done) {
+          a.t += dt; const pt = rPts[a.idx], vx = pt[0] - a.x, vz = pt[2] - a.z, dp = Math.hypot(vx, vz);
+          if (dp < 2.2) { if (a.idx < rPts.length - 1) a.idx++; else { a.done = true; a.spd = 0; } }
+          else {
+            const dx = vx / dp, dz = vz / dp; a.ang = Math.atan2(dx, dz);
+            let tgt = isEV ? 15.8 : 11.8;
+            const nd = w.nodes[pt[3]];
+            if (nd && nd.kind !== 'plaza') {
+              const dn = Math.hypot(a.x - nd.x, a.z - nd.z), ph = Math.abs(dx) >= Math.abs(dz) ? 'EW' : 'NS';
+              if (dn > 6.5 && dn < 16 && !(nd.phase === ph && nd.state === 'GREEN')) tgt = Math.min(tgt, dn < 9.5 ? 0 : (dn - 8.5) * 1.5);
+            }
+            a.spd += (tgt - a.spd) * Math.min(1, dt * 6); a.x += dx * a.spd * dt; a.z += dz * a.spd * dt; a.y += (pt[1] - a.y) * Math.min(1, dt * 10);
+          }
+          syncA(w);
+        }
+      }
+
+      // ============================================================
+      // 6. VALLEY MINI-MAP & ROUTE PLANNER
+      // ============================================================
+      const mmC = document.getElementById('mm'), mm = mmC.getContext('2d');
+      const bmC = document.getElementById('bmap'), bm = bmC.getContext('2d');
+      function dMap(ctx, W, H, sI, eI, lbl) {
+        const tp = (x, z) => [((x + 124) / 252) * W, ((z + 86) / 172) * H];
+        ctx.fillStyle = '#4d7c0f'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(217, 249, 157, 0.16)'; for (let ni = 0; ni < 520; ni++) { ctx.fillRect((ni * 67) % W, (ni * 149) % H, 2, 2); }
+        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = lbl ? 14 : 7; ctx.beginPath();
+        for (let z = -88; z <= 88; z += 8) { const [px, py] = tp(riverX(z), z); if (z === -88) ctx.moveTo(px, py); else ctx.lineTo(px, py); } ctx.stroke();
+        V_LINKS.forEach(l => {
+          ctx.strokeStyle = l.isBr ? '#a8a29e' : '#1f2937'; ctx.lineWidth = lbl ? (l.kind === 'road' ? 3 : 5.5) : 2.5;
+          ctx.lineCap = 'round'; ctx.beginPath(); l.samples.forEach(([x, z], i) => { const [px, py] = tp(x, z); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }); ctx.stroke();
+        });
+        const pts = flatPts(dijkstra(sI, eI));
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = lbl ? 4 : 2.2; ctx.setLineDash([6, 4]); ctx.beginPath();
+        pts.forEach((p, i) => { const [px, py] = tp(p[0], p[2]); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }); ctx.stroke(); ctx.setLineDash([]);
+        wA.nodes.forEach((n, i) => {
+          const [px, py] = tp(n.x, n.z), r = lbl ? (n.kind === 'plaza' ? 12 : 10) : (i === sI || i === eI ? 4.2 : 2.6);
+          ctx.fillStyle = i === sI ? '#15803d' : i === eI ? '#dc2626' : n.kind === 'plaza' ? '#d97706' : (n.state === 'GREEN' ? '#22c55e' : '#ef4444');
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+          if (lbl) { ctx.fillStyle = '#fff'; ctx.font = 'bold 8.5px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`V${i + 1}`, px, py); }
+        });
+        if (!lbl) { const [ax, ay] = tp(wA.auto.x, wA.auto.z); ctx.fillStyle = isEV ? '#fff' : '#fde047'; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill(); }
+      }
+      function uP() { document.getElementById('ps').textContent = `V${pkS + 1}`; document.getElementById('pe').textContent = `V${pkE + 1}`; dMap(bm, bmC.width, bmC.height, pkS, pkE, true); }
+      const oM = () => { pkS = sN; pkE = eN; pkOne = true; document.getElementById('ov').classList.add('open'); uP(); };
+      document.getElementById('mmc').addEventListener('click', oM); document.getElementById('open-m').addEventListener('click', oM);
+      document.getElementById('cl-m').addEventListener('click', () => document.getElementById('ov').classList.remove('open'));
+      document.getElementById('ag-m').addEventListener('click', () => pkOne = true);
+      document.getElementById('go-m').addEventListener('click', () => { sN = pkS; eN = pkE; document.getElementById('ov').classList.remove('open'); resetAll(); });
+      bmC.addEventListener('click', e => {
+        const rc = bmC.getBoundingClientRect(), cx = (e.clientX - rc.left) * (bmC.width / rc.width), cy = (e.clientY - rc.top) * (bmC.height / rc.height);
+        let best = -1, bd = 28;
+        V_NODES.forEach((n, i) => { const px = ((n.x + 124) / 252) * bmC.width, py = ((n.z + 86) / 172) * bmC.height, dd = Math.hypot(cx - px, cy - py); if (dd < bd) { bd = dd; best = i; } });
+        if (best >= 0) { if (pkOne) { pkS = best; pkOne = false; } else { pkE = best; pkOne = true; } uP(); }
+      });
+
+      function setVM(m) {
+        vMode = m; const r = m === 'race';
+        document.getElementById('v-race').classList.toggle('a-green', r); document.getElementById('v-drive').classList.toggle('a-green', !r);
+        document.getElementById('split').style.display = r ? 'block' : 'none';
+        document.getElementById('bl').style.display = r ? 'block' : 'none'; document.getElementById('br').style.display = r ? 'block' : 'none';
+        document.getElementById('bf').style.visibility = r ? 'visible' : 'hidden';
+        document.getElementById('hint').classList.toggle('show', !r); document.getElementById('dpad').classList.toggle('show', !r);
+        if (!r && cMode === 'overhead') { cMode = 'chase'; document.getElementById('c-btn').textContent = 'Cam: Chase 3D (C)'; }
+        resetAll();
+      }
+      function flipE() { isEV = !isEV; const b = document.getElementById('e-btn'); b.textContent = isEV ? 'Mode: Ambulance (E)' : 'Mode: Car (E)'; b.classList.toggle('a-red', isEV); syncA(wF); syncA(wA); }
+
+      document.getElementById('v-race').addEventListener('click', () => setVM('race'));
+      document.getElementById('v-drive').addEventListener('click', () => setVM('drive'));
+      document.getElementById('sc').addEventListener('change', e => { scen = e.target.value; if (scen === 'alpine_ev' && !isEV) flipE(); resetAll(); });
+      document.getElementById('c-btn').addEventListener('click', nextC);
+      document.getElementById('e-btn').addEventListener('click', flipE);
+      document.getElementById('s-btn').addEventListener('click', () => { siren = !siren; const b = document.getElementById('s-btn'); b.textContent = siren ? 'Siren: On' : 'Siren: Off'; b.classList.toggle('a-amber', siren); tickS(); });
+      document.getElementById('x-btn').addEventListener('click', () => { spd = spd === 1 ? 2 : spd === 2 ? 4 : 1; document.getElementById('x-btn').textContent = `${spd}×`; });
+      document.getElementById('r-btn').addEventListener('click', resetAll);
+      document.getElementById('p-btn').addEventListener('click', () => { paused = !paused; document.getElementById('p-btn').textContent = paused ? 'Resume' : 'Pause'; tickS(); });
+      window.addEventListener('resize', () => renderer.setSize(window.innerWidth, window.innerHeight));
+
+      let last = performance.now(), hA = 0;
+      function tick(now) {
+        requestAnimationFrame(tick);
+        const raw = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+        if (alT > 0) alT = Math.max(0, alT - raw);
+        riverTex.offset.y -= raw * 0.25;
+        if (!paused) { const dt = raw * spd; if (vMode === 'race') { stepW(wF, dt, raw, false); stepW(wA, dt, raw, false); } else stepW(wA, dt, raw, true); }
+        tickS();
+        const W = window.innerWidth, H = window.innerHeight;
+        if (vMode === 'race') {
+          const h = Math.floor(W / 2); cL.aspect = h / H; cL.updateProjectionMatrix(); cR.aspect = (W - h) / H; cR.updateProjectionMatrix();
+          setCam(cL, wF, false); setCam(cR, wA, false);
+          renderer.setViewport(0, 0, h, H); renderer.setScissor(0, 0, h, H); renderer.render(wF.scene, cL);
+          renderer.setViewport(h, 0, W - h, H); renderer.setScissor(h, 0, W - h, H); renderer.render(wA.scene, cR);
+        } else {
+          cF.aspect = W / H; cF.updateProjectionMatrix(); setCam(cF, wA, false);
+          renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.render(wA.scene, cF);
+        }
+        hA += raw;
+        if (hA > 0.12) {
+          hA = 0;
+          document.getElementById('fw').textContent = `${(wF.stats.trips ? wF.stats.wait / wF.stats.trips : 0).toFixed(1)}s`;
+          document.getElementById('fq').textContent = wF.stats.q; document.getElementById('ft').textContent = wF.stats.trips;
+          document.getElementById('aw').textContent = `${(wA.stats.trips ? wA.stats.wait / wA.stats.trips : 0).toFixed(1)}s`;
+          document.getElementById('aq').textContent = wA.stats.q; document.getElementById('at').textContent = wA.stats.trips;
+          document.getElementById('tf').textContent = `${wF.auto.t.toFixed(1)}s${wF.auto.done ? ' ✓' : ''}`;
+          document.getElementById('ta').textContent = `${wA.auto.t.toFixed(1)}s${wA.auto.done ? ' ✓' : ''}`;
+          const df = wF.auto.t - wA.auto.t;
+          document.getElementById('td').textContent = (wF.auto.done || wA.auto.done) ? (df >= 0 ? `Adaptive faster by ${df.toFixed(1)}s!` : `Fixed faster by ${(-df).toFixed(1)}s`) : `Following ${rt.nodes.length} valley pass stops`;
+          document.getElementById('alert').classList.toggle('show', alT > 0);
+          dMap(mm, mmC.width, mmC.height, sN, eN, false);
+        }
+      }
+      resetAll(); requestAnimationFrame(tick);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const ms = document.getElementById('map-switcher');
+      if (ms) {
+        ms.addEventListener('change', function () {
+          if (this.value) window.location.href = this.value;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

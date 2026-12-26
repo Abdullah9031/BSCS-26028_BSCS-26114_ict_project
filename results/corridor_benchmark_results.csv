@@ -1,0 +1,121 @@
+controller,scenario,seed,total_arrived,total_exited,throughput_per_min,avg_wait_s,p95_wait_s,avg_stops,spillover_blocks,clearance_pct,ev_total,ev_exited,ev_avg_wait_s,ev_max_wait_s,avg_queue,scenario_key
+Fixed Timer (30s),Corridor Balanced,201,1649,1586,52.87,26.71,72.0,1.01,0,13.89,0,0,0.0,0.0,35.02,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,202,1668,1624,54.13,27.52,72.0,1.04,0,13.89,0,0,0.0,0.0,36.76,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,203,1586,1539,51.3,24.62,68.0,0.96,0,13.89,0,0,0.0,0.0,30.72,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,204,1675,1628,54.27,26.31,71.0,1.02,0,13.89,0,0,0.0,0.0,35.2,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,205,1678,1629,54.3,26.41,70.15,1.01,0,13.89,0,0,0.0,0.0,35.15,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,206,1696,1656,55.2,26.64,71.0,1.02,0,13.89,0,0,0.0,0.0,36.17,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,207,1657,1605,53.5,28.11,72.0,1.05,0,13.89,0,0,0.0,0.0,37.12,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,208,1697,1648,54.93,29.56,73.0,1.09,0,13.89,0,0,0.0,0.0,40.18,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,209,1724,1674,55.8,26.6,71.0,1.01,0,13.89,0,0,0.0,0.0,36.63,corridor_balanced
+Fixed Timer (30s),Corridor Balanced,210,1653,1616,53.87,25.79,69.0,0.99,0,13.89,0,0,0.0,0.0,33.6,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,201,1649,1587,52.9,14.14,39.0,0.92,2,20.0,0,0,0.0,0.0,22.94,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,202,1668,1632,54.4,14.34,38.0,0.96,0,20.57,0,0,0.0,0.0,23.35,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,203,1586,1553,51.77,12.44,33.0,0.9,0,21.2,0,0,0.0,0.0,19.3,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,204,1675,1639,54.63,14.05,38.0,0.97,0,20.56,0,0,0.0,0.0,22.95,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,205,1678,1641,54.7,13.74,37.0,0.95,0,20.65,0,0,0.0,0.0,22.85,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,206,1696,1667,55.57,13.22,35.0,0.93,0,20.5,0,0,0.0,0.0,22.41,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,207,1657,1631,54.37,14.68,39.0,0.99,4,20.31,0,0,0.0,0.0,24.0,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,208,1697,1660,55.33,13.89,39.0,0.95,6,19.65,0,0,0.0,0.0,24.08,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,209,1724,1692,56.4,14.17,39.85,0.93,4,19.54,0,0,0.0,0.0,24.64,corridor_balanced
+Uncoordinated Adaptive,Corridor Balanced,210,1653,1625,54.17,14.81,40.0,0.98,0,20.7,0,0,0.0,0.0,23.36,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,201,1649,1600,53.33,13.48,37.0,0.94,0,20.74,0,0,0.0,0.0,22.25,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,202,1668,1623,54.1,14.82,38.0,0.99,0,20.48,0,0,0.0,0.0,24.58,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,203,1586,1544,51.47,12.24,33.0,0.9,0,21.52,0,0,0.0,0.0,19.23,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,204,1675,1630,54.33,13.73,36.0,0.97,0,21.02,0,0,0.0,0.0,22.73,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,205,1678,1643,54.77,13.09,35.0,0.91,0,21.0,0,0,0.0,0.0,22.02,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,206,1696,1675,55.83,12.84,34.0,0.91,0,20.56,0,0,0.0,0.0,22.03,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,207,1657,1629,54.3,14.65,38.0,0.98,0,20.37,0,0,0.0,0.0,23.98,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,208,1697,1658,55.27,13.81,36.2,0.97,0,20.19,0,0,0.0,0.0,23.88,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,209,1724,1691,56.37,13.97,37.0,0.94,0,19.81,0,0,0.0,0.0,24.28,corridor_balanced
+Coordinated Corridor + EV,Corridor Balanced,210,1653,1626,54.2,12.71,34.0,0.9,0,21.2,0,0,0.0,0.0,20.67,corridor_balanced
+Fixed Timer (30s),Heavy Arterial (E-W),201,1753,1359,45.3,124.01,341.4,3.4,0,13.89,0,0,0.0,0.0,200.55,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),202,1813,1400,46.67,125.03,360.0,3.42,0,13.89,0,0,0.0,0.0,209.57,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),203,1663,1301,43.37,125.02,334.0,3.43,0,13.89,0,0,0.0,0.0,191.64,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),204,1772,1396,46.53,124.66,354.0,3.43,0,13.89,0,0,0.0,0.0,204.35,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),205,1775,1376,45.87,131.34,365.0,3.57,0,13.89,0,0,0.0,0.0,215.86,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),206,1769,1410,47.0,116.14,320.6,3.21,0,13.89,0,0,0.0,0.0,189.01,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),207,1776,1361,45.37,136.76,367.0,3.71,0,13.89,0,0,0.0,0.0,225.03,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),208,1765,1372,45.73,124.39,338.8,3.42,0,13.89,0,0,0.0,0.0,202.6,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),209,1820,1372,45.73,132.22,368.0,3.6,0,13.89,0,0,0.0,0.0,222.66,corridor_arterial_heavy
+Fixed Timer (30s),Heavy Arterial (E-W),210,1749,1355,45.17,126.7,347.6,3.47,0,13.89,0,0,0.0,0.0,204.48,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),201,1753,1548,51.6,39.71,93.4,1.92,299,14.0,0,0,0.0,0.0,98.88,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),202,1813,1582,52.73,48.08,117.0,2.24,292,14.26,0,0,0.0,0.0,126.31,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),203,1663,1514,50.47,36.2,119.9,1.83,249,14.44,0,0,0.0,0.0,87.18,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),204,1772,1561,52.03,44.59,121.45,2.04,325,14.17,0,0,0.0,0.0,111.43,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),205,1775,1597,53.23,42.48,100.0,1.94,185,14.04,0,0,0.0,0.0,101.89,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),206,1769,1607,53.57,34.19,78.0,1.66,224,14.44,0,0,0.0,0.0,82.42,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),207,1776,1586,52.87,46.16,144.25,2.1,222,13.8,0,0,0.0,0.0,116.65,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),208,1765,1564,52.13,46.05,120.8,2.13,282,13.98,0,0,0.0,0.0,115.48,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),209,1820,1603,53.43,38.32,111.0,1.86,187,14.09,0,0,0.0,0.0,101.16,corridor_arterial_heavy
+Uncoordinated Adaptive,Heavy Arterial (E-W),210,1749,1565,52.17,36.39,98.0,1.79,248,14.35,0,0,0.0,0.0,92.55,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),201,1753,1588,52.93,36.16,113.0,1.86,19,17.67,0,0,0.0,0.0,77.53,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),202,1813,1623,54.1,45.46,110.0,2.17,26,17.28,0,0,0.0,0.0,99.7,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),203,1663,1540,51.33,36.27,92.0,1.88,36,17.41,0,0,0.0,0.0,75.06,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),204,1772,1608,53.6,44.25,111.0,2.17,22,17.96,0,0,0.0,0.0,95.56,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),205,1775,1587,52.9,50.95,130.3,2.5,32,17.87,0,0,0.0,0.0,109.76,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),206,1769,1657,55.23,31.37,79.0,1.6,24,16.85,0,0,0.0,0.0,65.08,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),207,1776,1603,53.43,46.81,104.25,2.27,33,17.13,0,0,0.0,0.0,104.8,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),208,1765,1596,53.2,43.32,112.0,2.13,58,16.94,0,0,0.0,0.0,93.73,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),209,1820,1601,53.37,47.13,126.0,2.29,18,17.69,0,0,0.0,0.0,104.66,corridor_arterial_heavy
+Coordinated Corridor + EV,Heavy Arterial (E-W),210,1749,1594,53.13,41.56,99.6,2.04,29,17.22,0,0,0.0,0.0,87.49,corridor_arterial_heavy
+Fixed Timer (30s),Rush-Hour Shift,201,1548,1425,47.5,64.58,235.65,1.96,0,13.89,0,0,0.0,0.0,89.08,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,202,1649,1410,47.0,99.94,409.2,2.8,0,13.89,0,0,0.0,0.0,150.8,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,203,1575,1373,45.77,87.46,324.0,2.51,0,13.89,0,0,0.0,0.0,125.4,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,204,1602,1414,47.13,78.65,283.0,2.3,0,13.89,0,0,0.0,0.0,113.7,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,205,1669,1463,48.77,88.35,353.2,2.53,0,13.89,0,0,0.0,0.0,134.6,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,206,1688,1450,48.33,92.38,359.65,2.63,0,13.89,0,0,0.0,0.0,142.27,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,207,1566,1435,47.83,71.44,278.0,2.11,0,13.89,0,0,0.0,0.0,100.58,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,208,1600,1457,48.57,76.7,281.05,2.25,0,13.89,0,0,0.0,0.0,110.34,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,209,1633,1422,47.4,90.31,372.4,2.59,0,13.89,0,0,0.0,0.0,134.44,corridor_rush_wave
+Fixed Timer (30s),Rush-Hour Shift,210,1626,1407,46.9,96.12,358.75,2.72,0,13.89,0,0,0.0,0.0,143.36,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,201,1548,1482,49.4,22.32,52.0,1.13,59,15.28,0,0,0.0,0.0,38.96,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,202,1649,1550,51.67,38.64,113.0,1.7,115,14.54,0,0,0.0,0.0,80.41,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,203,1575,1466,48.87,31.74,80.0,1.54,148,15.0,0,0,0.0,0.0,64.65,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,204,1602,1495,49.83,28.37,65.95,1.3,92,14.72,0,0,0.0,0.0,53.4,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,205,1669,1565,52.17,33.9,88.0,1.52,107,14.59,0,0,0.0,0.0,70.54,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,206,1688,1549,51.63,38.29,97.0,1.73,107,14.78,0,0,0.0,0.0,83.8,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,207,1566,1502,50.07,26.08,60.0,1.24,86,14.63,0,0,0.0,0.0,47.19,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,208,1600,1516,50.53,31.72,72.05,1.43,109,15.09,0,0,0.0,0.0,61.12,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,209,1633,1544,51.47,31.88,80.0,1.45,81,14.54,0,0,0.0,0.0,64.15,corridor_rush_wave
+Uncoordinated Adaptive,Rush-Hour Shift,210,1626,1503,50.1,40.46,104.0,1.83,138,14.72,0,0,0.0,0.0,85.8,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,201,1548,1477,49.23,29.24,85.0,1.57,0,19.17,0,0,0.0,0.0,46.96,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,202,1649,1553,51.77,44.19,175.2,2.15,11,18.09,0,0,0.0,0.0,84.42,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,203,1575,1478,49.27,34.31,100.0,1.67,11,17.22,0,0,0.0,0.0,60.77,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,204,1602,1496,49.87,34.37,109.0,1.8,15,18.52,0,0,0.0,0.0,62.0,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,205,1669,1561,52.03,39.78,122.6,1.87,17,17.52,0,0,0.0,0.0,75.48,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,206,1688,1564,52.13,44.6,142.0,2.11,13,17.81,0,0,0.0,0.0,86.61,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,207,1566,1498,49.93,31.78,111.0,1.62,5,17.96,0,0,0.0,0.0,54.54,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,208,1600,1514,50.47,35.52,106.0,1.79,7,18.33,0,0,0.0,0.0,62.75,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,209,1633,1535,51.17,38.58,133.0,2.0,13,18.31,0,0,0.0,0.0,72.94,corridor_rush_wave
+Coordinated Corridor + EV,Rush-Hour Shift,210,1626,1520,50.67,48.17,151.75,2.3,19,18.17,0,0,0.0,0.0,88.82,corridor_rush_wave
+Fixed Timer (30s),Corridor + Emergency,201,1784,1524,50.8,89.21,271.85,2.54,0,13.89,7,4,88.0,141.0,144.46,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,202,1822,1539,51.3,88.29,266.95,2.53,0,13.89,9,6,178.22,277.0,146.54,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,203,1753,1512,50.4,83.06,276.0,2.41,0,13.89,10,5,210.6,315.0,131.9,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,204,1860,1547,51.57,92.58,306.05,2.63,0,13.89,8,3,180.75,329.0,156.8,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,205,1789,1509,50.3,102.35,320.6,2.86,0,13.89,6,3,240.33,359.0,167.71,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,206,1838,1588,52.93,84.63,241.0,2.43,0,13.89,8,5,159.38,262.0,141.09,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,207,1780,1545,51.5,79.48,236.0,2.32,0,13.89,5,3,140.6,246.0,128.26,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,208,1863,1549,51.63,101.65,317.0,2.85,0,13.89,10,6,145.2,275.0,173.87,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,209,1840,1544,51.47,95.67,286.05,2.7,0,13.89,9,6,126.11,326.0,161.1,corridor_emergency
+Fixed Timer (30s),Corridor + Emergency,210,1802,1526,50.87,89.04,281.0,2.55,0,13.89,5,4,160.6,307.0,145.55,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,201,1784,1674,55.8,32.57,86.0,1.53,222,14.56,7,6,3.0,6.0,73.72,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,202,1822,1732,57.73,24.95,59.0,1.22,147,14.54,9,9,4.0,6.0,53.22,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,203,1753,1666,55.53,26.94,76.0,1.24,174,15.02,10,9,4.6,16.0,50.95,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,204,1860,1684,56.13,32.17,79.0,1.31,248,13.24,8,4,2.0,10.0,71.97,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,205,1789,1726,57.53,31.58,71.0,1.35,187,13.96,6,6,7.83,15.0,65.58,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,206,1838,1767,58.9,25.13,57.0,1.2,153,14.57,8,8,7.88,18.0,52.99,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,207,1780,1717,57.23,22.99,56.0,1.19,132,14.91,5,5,4.6,14.0,47.66,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,208,1863,1751,58.37,35.7,87.0,1.44,195,13.8,10,9,6.8,15.0,76.4,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,209,1840,1733,57.77,35.13,80.05,1.46,197,13.7,9,7,6.33,15.0,76.72,corridor_emergency
+Uncoordinated Adaptive,Corridor + Emergency,210,1802,1706,56.87,27.02,64.0,1.27,237,13.7,5,4,4.6,9.0,59.19,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,201,1784,1702,56.73,27.91,76.0,1.41,25,17.69,7,6,3.71,7.0,55.52,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,202,1822,1739,57.97,25.29,58.0,1.29,71,16.76,9,9,2.33,10.0,52.83,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,203,1753,1670,55.67,26.66,64.0,1.29,152,15.69,10,9,1.2,6.0,51.82,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,204,1860,1703,56.77,31.03,81.05,1.33,113,15.26,8,5,4.0,6.0,67.16,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,205,1789,1726,57.53,33.05,91.0,1.48,80,16.26,6,6,3.0,6.0,69.7,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,206,1838,1755,58.5,27.44,66.15,1.32,93,16.2,8,8,2.0,6.0,57.28,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,207,1780,1703,56.77,25.66,68.0,1.36,41,17.22,5,5,2.4,7.0,51.3,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,208,1863,1702,56.73,37.27,111.0,1.62,103,16.54,10,8,3.1,11.0,84.86,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,209,1840,1714,57.13,34.0,82.0,1.51,103,15.83,9,7,2.33,8.0,72.73,corridor_emergency
+Coordinated Corridor + EV,Corridor + Emergency,210,1802,1690,56.33,29.95,83.95,1.49,62,16.76,5,5,1.8,6.0,61.41,corridor_emergency

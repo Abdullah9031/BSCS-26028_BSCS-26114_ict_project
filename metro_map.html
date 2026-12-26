@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metro District 3D Traffic Simulator — Roundabouts, Turn Lanes &amp; U-Turns</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="traffic_policy.js"></script>
+  <script src="uniform_features.js" defer></script>
+  <style>
+    :root {
+      --bg-glass: rgba(15, 23, 42, 0.87);
+      --border: rgba(148, 163, 184, 0.25);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a; color: var(--text); user-select: none;
+    }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+    .split-divider {
+      position: fixed; top: 0; bottom: 0; left: 50%; width: 2px;
+      background: linear-gradient(to bottom, rgba(248,250,252,0.12), rgba(56,189,248,0.85), rgba(248,250,252,0.12));
+      transform: translateX(-50%); z-index: 5; pointer-events: none;
+    }
+    .cockpit-overlay { position: fixed; inset: 0; z-index: 6; pointer-events: none; display: none; }
+    .cockpit-overlay.show { display: block; }
+    .cockpit-bar {
+      position: absolute; bottom: 0; width: 100%; height: 52px;
+      background: linear-gradient(to top, rgba(15,23,42,0.82), rgba(15,23,42,0));
+    }
+
+    .glass {
+      background: var(--bg-glass);
+      backdrop-filter: blur(11px);
+      -webkit-backdrop-filter: blur(11px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.42);
+    }
+
+    .top-bar {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 7px; padding: 7px 11px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 7px; }
+    .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .brand h1 { font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+    .pill-group {
+      display: flex; gap: 3px; background: rgba(15,23,42,0.8);
+      padding: 2px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.18);
+    }
+    .controls-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    select, .btn {
+      font-family: inherit; font-size: 11px; font-weight: 600;
+      border-radius: 7px; padding: 5px 8px; border: 1px solid var(--border);
+      background: rgba(30,41,59,0.92); color: var(--text); cursor: pointer;
+      transition: 0.15s ease; white-space: nowrap;
+    }
+    .btn:hover { background: rgba(51,65,85,0.95); }
+    .pill-group .btn { border: none; background: transparent; color: var(--muted); }
+    .btn.active-green { background: var(--green); border-color: #34d399; color: #052e16; font-weight: 700; }
+    .btn.active-blue { background: var(--blue); border-color: #7dd3fc; color: #082f49; font-weight: 700; }
+    .btn.active-ev { background: var(--red); border-color: #f87171; color: #fff; box-shadow: 0 0 12px rgba(239,68,68,0.5); }
+
+    .side-badge {
+      position: fixed; top: 62px; z-index: 15; padding: 5px 10px;
+      font-size: 11px; font-weight: 700;
+    }
+    .side-left { left: 12px; border-left: 4px solid #64748b; }
+    .side-right { left: calc(50% + 12px); border-left: 4px solid var(--green); }
+    .side-sub { font-size: 9.5px; color: var(--muted); font-weight: 500; }
+
+    /* Sign Legend (Left Bottom above strip) */
+    .sign-legend {
+      position: fixed; bottom: 54px; left: 12px; z-index: 16;
+      padding: 6px 10px; display: flex; gap: 10px; font-size: 10px; color: #cbd5e1;
+      flex-wrap: wrap;
+    }
+    .sign-chip { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+    .sign-ico {
+      display: inline-flex; width: 16px; height: 16px; border-radius: 4px;
+      align-items: center; justify-content: center; font-size: 11px; font-weight: 800;
+      background: #0284c7; color: #fff;
+    }
+    .sign-ico.u { background: #d97706; }
+    .sign-ico.r { background: #059669; }
+    .sign-ico.rb { background: #7c3aed; }
+
+    /* Top-Right Timer */
+    .timer-panel {
+      position: fixed; top: 62px; right: 12px; z-index: 18;
+      padding: 7px 11px; min-width: 215px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .timer-head { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .timer-row { display: flex; justify-content: space-between; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .t-fixed { color: #cbd5e1; font-weight: 700; }
+    .t-adapt { color: #34d399; font-weight: 800; }
+    .t-diff {
+      margin-top: 2px; font-size: 10.5px; font-weight: 700; text-align: center;
+      padding: 3px 6px; border-radius: 6px;
+      background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35);
+    }
+
+    /* Corner Mini-Map */
+    .minimap-wrap {
+      position: fixed; bottom: 54px; right: 12px; z-index: 18;
+      padding: 6px; display: flex; flex-direction: column; gap: 4px; align-items: center;
+      cursor: pointer; transition: transform 0.15s ease;
+    }
+    .minimap-wrap:hover { transform: scale(1.03); border-color: rgba(56,189,248,0.65); }
+    .minimap-title { font-size: 9px; font-weight: 700; color: #7dd3fc; text-transform: uppercase; letter-spacing: 0.04em; }
+    #minimap { border-radius: 7px; background: #0f172a; border: 1px solid rgba(148,163,184,0.2); }
+
+    /* Expanded Route Planner Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(2,6,23,0.74);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .map-modal { width: min(490px, 95vw); padding: 15px; display: flex; flex-direction: column; gap: 9px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; }
+    .modal-head h2 { font-size: 14.5px; font-weight: 700; }
+    .modal-sub { font-size: 11px; color: var(--muted); }
+    #big-map { width: 100%; aspect-ratio: 1 / 1; border-radius: 10px; background: #0f172a; border: 1px solid rgba(148,163,184,0.3); cursor: crosshair; }
+    .pick-status { display: flex; justify-content: space-between; font-size: 11.5px; background: rgba(30,41,59,0.78); padding: 6px 10px; border-radius: 8px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* Bottom Strip */
+    .bottom-strip {
+      position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 16;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; pointer-events: none;
+    }
+    .stat-bar {
+      padding: 6px 12px; display: flex; justify-content: space-around; align-items: center;
+      font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: auto;
+    }
+    .stat-item span { color: var(--muted); margin-right: 4px; }
+    .stat-item strong { font-size: 12.5px; }
+
+    /* Drive Hint & Touch Pad */
+    .drive-hint {
+      position: fixed; bottom: 92px; left: 12px; z-index: 16;
+      padding: 6px 10px; font-size: 10px; color: var(--muted); display: none;
+    }
+    .drive-hint.show { display: block; }
+    .kbd { display: inline-block; background: rgba(51,65,85,0.9); border: 1px solid rgba(148,163,184,0.3); color: #e2e8f0; border-radius: 4px; padding: 0 4px; font-size: 9px; font-weight: 700; }
+    .touch-pad {
+      position: fixed; left: 14px; bottom: 128px; z-index: 18;
+      display: none; grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(2, 36px); gap: 4px;
+    }
+    .touch-pad.show { display: grid; }
+    .pad-btn { background: rgba(15,23,42,0.84); border: 1px solid rgba(148,163,184,0.3); color: #fff; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .pad-btn:active, .pad-btn.pressed { background: var(--blue); color: #082f49; }
+    .pad-empty { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div class="split-divider" id="split-divider"></div>
+  <div class="cockpit-overlay" id="cockpit-overlay"><div class="cockpit-bar"></div></div>
+
+  <!-- Top Controls -->
+  <header class="top-bar glass">
+    <div class="brand">
+      <div class="dot"></div>
+      <h1>Metro District 4×4 • Curvy Roads</h1>
+    </div>
+
+    <div class="pill-group">
+      <button class="btn active-green" id="view-race">Side-by-Side Race</button>
+      <button class="btn" id="view-drive">Drive 3D</button>
+    </div>
+
+    <div class="controls-row">
+      <select id="map-switcher" aria-label="Switch Map" title="Switch Simulator Map">
+        <option value="index.html">Map: Single Intersection (Main)</option>
+        <option value="corridor.html">Map: 3-Intersection Corridor</option>
+        <option value="city_race.html">Map: City Race 3×3</option>
+        <option value="metro_map.html" selected>Map: Metro 4×4 (Curvy + Bays)</option>
+        <option value="street_network.html">Map: Urban Street Network</option>
+        <option value="coastal_harbor.html">Map: Coastal Harbor & Bridges</option>
+        <option value="alpine_valley.html">Map: Alpine Valley & River Pass</option>
+      </select>
+      <select id="scenario-sel" aria-label="Traffic Scenario">
+        <option value="metro_rush">Metro Rush (Heavy E-W)</option>
+        <option value="balanced">Balanced 4×4 Grid</option>
+        <option value="downtown_jam">Downtown Surge</option>
+        <option value="ring_flow">Roundabout Heavy</option>
+      </select>
+
+      <button class="btn active-blue" id="btn-open-map">Open Map / Route</button>
+      <button class="btn" id="btn-cam">Cam: Overhead (C)</button>
+      <button class="btn" id="btn-ev-mode">Mode: Car (E)</button>
+      <button class="btn" id="btn-siren">Siren: Off</button>
+      <button class="btn" id="btn-speed">1×</button>
+      <button class="btn active-green" id="btn-restart">Restart</button>
+      <button class="btn" id="btn-pause">Pause</button>
+    </div>
+  </header>
+
+  <div class="side-badge side-left glass" id="badge-left">
+    <div>FIXED TIMER (60s)</div>
+    <div class="side-sub">16 Nodes • Uncoordinated</div>
+  </div>
+  <div class="side-badge side-right glass" id="badge-right">
+    <div>COORDINATED ADAPTIVE + EV</div>
+    <div class="side-sub">16 Nodes • Green Wave + Turn Bays</div>
+  </div>
+
+  <aside class="timer-panel glass">
+    <div class="timer-head" id="timer-dest">Route: M13 → M4 (Hospital)</div>
+    <div class="timer-row"><span>Fixed Timer</span><span class="t-fixed" id="t-fixed">0.0s</span></div>
+    <div class="timer-row"><span>Adaptive + EV</span><span class="t-adapt" id="t-adapt">0.0s</span></div>
+    <div class="t-diff" id="t-diff">Racing across Metro District...</div>
+  </aside>
+
+  <div class="sign-legend glass">
+    <span class="sign-chip"><i class="sign-ico rb">◎</i>2 Rotaries</span>
+    <span class="sign-chip"><i class="sign-ico">〰</i>Curvy Ring &amp; S-Bypass</span>
+    <span class="sign-chip"><i class="sign-ico r">↱</i>Slips &amp; Flyover</span>
+    <span class="sign-chip"><i class="sign-ico u">↶</i>Left-Only &amp; U-Turns</span>
+  </div>
+
+  <div class="drive-hint glass" id="drive-hint">
+    Drive: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / Arrows •
+    Ambulance: <span class="kbd">E</span> • Cam: <span class="kbd">C</span> • Reset: <span class="kbd">R</span>
+  </div>
+  <div class="touch-pad" id="touch-pad">
+    <div class="pad-empty"></div><button class="pad-btn" data-key="up">▲</button><div class="pad-empty"></div>
+    <button class="pad-btn" data-key="left">◄</button><button class="pad-btn" data-key="down">▼</button><button class="pad-btn" data-key="right">►</button>
+  </div>
+
+  <aside class="minimap-wrap glass" id="minimap-card" title="Click to open Metro map & pick Start / End">
+    <div class="minimap-title">Metro Mini-Map • Click to Plan</div>
+    <canvas id="minimap" width="154" height="154"></canvas>
+  </aside>
+
+  <div class="modal-backdrop" id="map-modal">
+    <div class="map-modal glass">
+      <div class="modal-head">
+        <h2>Metro District 4×4 Route Planner</h2>
+        <button class="btn" id="btn-close-map">Close</button>
+      </div>
+      <div class="modal-sub">
+        Click any node <strong>M1–M16</strong> (purple rings = <strong>Roundabouts</strong>, blue = <strong>Left-Only</strong>, green = <strong>Right Slip</strong>, amber = <strong>U-Turn</strong>).
+      </div>
+      <canvas id="big-map" width="440" height="440"></canvas>
+      <div class="pick-status">
+        <span>Start: <strong id="pick-start" style="color:#34d399">M13 (SW)</strong></span>
+        <span>End: <strong id="pick-end" style="color:#f87171">M4 (Hospital NE)</strong></span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-clear-pick">Pick Again</button>
+        <button class="btn active-green" id="btn-apply-route">Apply Route &amp; Start</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bottom-strip">
+    <div class="stat-bar glass" id="bar-fixed">
+      <div class="stat-item"><span>Avg Wait</span><strong id="f-wait">0.0s</strong></div>
+      <div class="stat-item"><span>Queued</span><strong id="f-q">0</strong></div>
+      <div class="stat-item"><span>Exited</span><strong id="f-exit">0</strong></div>
+    </div>
+    <div class="stat-bar glass" id="bar-adapt">
+      <div class="stat-item"><span>Avg Wait</span><strong id="a-wait" style="color:#34d399">0.0s</strong></div>
+      <div class="stat-item"><span>Queued</span><strong id="a-q" style="color:#34d399">0</strong></div>
+      <div class="stat-item"><span>Exited</span><strong id="a-exit" style="color:#34d399">0</strong></div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. LARGE 4×4 METRO DISTRICT GEOMETRY (16 NODES)
+      // ============================================================
+      const XS = [-78, -26, 26, 78];
+      const ZS = [-78, -26, 26, 78];
+      const ROAD_W = 12.0;
+      const LANE_OFF = 3.0;
+      const STOP_D = 8.4;
+      const WORLD_LIM = 104;
+
+      // Curvy Road Splines (shared between 3D world, ambient ring cars, & mini-map)
+      const RING_PTS = [
+        [-114, -46], [-126, 0], [-112, 48], [-118, 92],
+        [-84, 118], [-34, 108], [26, 124], [82, 116],
+        [118, 84], [110, 32], [126, -24], [114, -84],
+        [82, -118], [30, -108], [-28, -124], [-84, -116],
+        [-118, -88]
+      ];
+      const SCURVE_PTS = [
+        [-112, -102], [-90, -76], [-62, -62], [-38, -42],
+        [-18, -14], [14, 12], [42, 34], [64, 62],
+        [92, 82], [112, 104]
+      ];
+      const CHICANE_PTS = [
+        [-106, 26], [-96, 54], [-112, 74], [-94, 96], [-66, 102], [-26, 104]
+      ];
+      const FLYOVER_PTS = [
+        [114, 0, -24], [108, 4.2, -58], [94, 6.2, -92], [58, 4.2, -110], [24, 0, -114]
+      ];
+      const CAR_GAP = 6.0;
+      const YELLOW_S = 2.5;
+      const ALL_RED_S = 1.5;
+
+      // Special node features (row*4 + col)
+      const NODE_FEATURES = {
+        5: 'roundabout',  // M6: West Plaza Rotary
+        10: 'roundabout', // M11: East Civic Rotary
+        1: 'left_only',   // M2: Left-Turn-Only Bay
+        14: 'left_only',  // M15: Left-Turn-Only Bay
+        4: 'right_only',  // M5: Right-Only Slip Lane
+        11: 'right_only', // M12: Right-Only Slip Lane
+        6: 'uturn',       // M7: Median U-Turn Bay
+        9: 'uturn'        // M10: Median U-Turn Bay
+      };
+
+      const CAR_PALETTE = [0x2563eb, 0x0891b2, 0xd97706, 0x7c3aed, 0x0d9488, 0xca8a04, 0x475569, 0xdb2777, 0x16a34a, 0xdc2626];
+
+      function nodeRC(i) { return [Math.floor(i / 4), i % 4]; }
+      function nodeXY(i) { const [r, c] = nodeRC(i); return [XS[c], ZS[r]]; }
+      function nodeLabel(i) {
+        const f = NODE_FEATURES[i];
+        const tag = f === 'roundabout' ? 'Rotary' : f === 'left_only' ? 'Left-Only' : f === 'right_only' ? 'Right Slip' : f === 'uturn' ? 'U-Turn' : i === 3 ? 'Hospital NE' : i === 12 ? 'SW Entry' : 'Signal';
+        return `M${i + 1} (${tag})`;
+      }
+
+      function buildWaypoints(sIdx, eIdx) {
+        const [r1, c1] = nodeRC(sIdx);
+        const [r2, c2] = nodeRC(eIdx);
+        const pts = [];
+        const add = (x, z) => {
+          if (!pts.length || Math.hypot(pts[pts.length - 1][0] - x, pts[pts.length - 1][1] - z) > 0.5) pts.push([x, z]);
+        };
+        add(XS[c1], ZS[r1]);
+        const cs = c2 >= c1 ? 1 : -1;
+        for (let c = c1 + cs; cs > 0 ? c <= c2 : c >= c2; c += cs) add(XS[c], ZS[r1]);
+        const rs = r2 >= r1 ? 1 : -1;
+        for (let r = r1 + rs; rs > 0 ? r <= r2 : r >= r2; r += rs) add(XS[c2], ZS[r]);
+        if (pts.length === 1) pts.push([XS[c2] + 0.1, ZS[r2] + 0.1]);
+        return pts;
+      }
+
+      // State
+      let startNodeIdx = 12; // M13 (SW)
+      let endNodeIdx = 3;    // M4 (Hospital NE)
+      let routeWaypoints = buildWaypoints(startNodeIdx, endNodeIdx);
+      let pickStartIdx = startNodeIdx, pickEndIdx = endNodeIdx, nextPickIsStart = true;
+
+      let viewMode = 'race';
+      let camMode = 'overhead';
+      let currentScenario = 'metro_rush';
+      let isEVMode = false;
+      let sirenOn = false;
+      let simSpeed = 1;
+      let paused = false;
+      let simTime = 0;
+
+      // ============================================================
+      // 2. CANVAS TEXTURE GENERATORS (TURN ARROWS & WINDOWS)
+      // ============================================================
+      function makeArrowTexture(symbol, bgColor, fgColor) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = bgColor; g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = fgColor; g.lineWidth = 4; g.strokeRect(4, 4, 120, 120);
+        g.fillStyle = fgColor; g.font = 'bold 84px sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(symbol, 64, 68);
+        return new THREE.CanvasTexture(c);
+      }
+      const leftArrowTex = makeArrowTexture('↰', '#0f172a', '#38bdf8');
+      const rightArrowTex = makeArrowTexture('↱', '#0f172a', '#34d399');
+      const uTurnArrowTex = makeArrowTexture('↶', '#0f172a', '#fbbf24');
+
+      function makeWindowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#334155'; g.fillRect(0, 0, 128, 128);
+        for (let y = 8; y < 120; y += 18) {
+          for (let x = 8; x < 120; x += 18) {
+            g.fillStyle = Math.random() > 0.28 ? '#93c5fd' : '#fde68a';
+            g.globalAlpha = 0.8; g.fillRect(x, y, 10, 11);
+          }
+        }
+        g.globalAlpha = 1;
+        return new THREE.CanvasTexture(c);
+      }
+      const winTex = makeWindowTexture();
+
+      // ============================================================
+      // 3. THREE.JS RENDERER & REALISTIC VEHICLES
+      // ============================================================
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.setScissorTest(true);
+      document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+      const camLeft = new THREE.PerspectiveCamera(46, 1, 0.4, 620);
+      const camRight = new THREE.PerspectiveCamera(46, 1, 0.4, 620);
+      const camFull = new THREE.PerspectiveCamera(50, 1, 0.4, 620);
+
+      function buildRealisticVehicle(colorHex, isEV, addRing) {
+        const g = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: isEV ? 0xf8fafc : colorHex, roughness: 0.25, metalness: 0.4 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.08, metalness: 0.9 });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.85, roughness: 0.22 });
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.6, isEV ? 4.9 : 4.3), bodyMat);
+        base.position.y = 0.56; g.add(base);
+        const fBumper = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.2, 0.24), darkMat);
+        fBumper.position.set(0, 0.4, isEV ? 2.44 : 2.15); g.add(fBumper);
+        const rBumper = fBumper.clone(); rBumper.position.z = isEV ? -2.44 : -2.15; g.add(rBumper);
+
+        const cab = new THREE.Mesh(
+          new THREE.BoxGeometry(1.9, isEV ? 1.18 : 0.68, isEV ? 3.55 : 2.18),
+          new THREE.MeshStandardMaterial({ color: isEV ? 0xf1f5f9 : colorHex, roughness: 0.24, metalness: 0.3 })
+        );
+        cab.position.set(0, isEV ? 1.44 : 1.16, isEV ? -0.35 : -0.18); g.add(cab);
+
+        const wsF = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.46, 0.08), glassMat);
+        wsF.position.set(0, isEV ? 1.48 : 1.16, isEV ? 1.44 : 0.92); g.add(wsF);
+        const wsR = wsF.clone(); wsR.position.z = isEV ? -2.14 : -1.28; g.add(wsR);
+        const sWin = new THREE.Mesh(new THREE.BoxGeometry(1.93, 0.38, isEV ? 1.3 : 1.72), glassMat);
+        sWin.position.set(0, isEV ? 1.52 : 1.18, isEV ? 0.62 : -0.18); g.add(sWin);
+
+        const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        [-0.72, 0.72].forEach(lx => {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.17, 0.09), hlMat);
+          hl.position.set(lx, 0.62, isEV ? 2.46 : 2.17); g.add(hl);
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.17, 0.09), tlMat);
+          tl.position.set(lx, 0.62, isEV ? -2.46 : -2.17); g.add(tl);
+        });
+
+        [[-1.08, 1.38], [1.08, 1.38], [-1.08, -1.38], [1.08, -1.38]].forEach(([wx, wz]) => {
+          const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.28, 12), tireMat);
+          tire.rotation.z = Math.PI / 2; tire.position.set(wx, 0.36, wz); g.add(tire);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10), rimMat);
+          rim.rotation.z = Math.PI / 2; rim.position.set(wx, 0.36, wz); g.add(rim);
+        });
+
+        let barR = null, barB = null;
+        if (isEV) {
+          const redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+          const st = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.2, 4.45), redMat);
+          st.position.set(0, 0.62, 0); g.add(st);
+          const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.28), redMat); c1.position.set(0, 2.05, -0.55); g.add(c1);
+          const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.95), redMat); c2.position.set(0, 2.05, -0.55); g.add(c2);
+          barR = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.22, 0.32), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2.2 }));
+          barR.position.set(-0.36, 2.14, 0.92); g.add(barR);
+          barB = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.22, 0.32), new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.1 }));
+          barB.position.set(0.36, 2.14, 0.92); g.add(barB);
+        }
+
+        if (addRing) {
+          const ring = new THREE.Mesh(new THREE.RingGeometry(3.1, 3.9, 28), new THREE.MeshBasicMaterial({ color: isEV ? 0xef4444 : 0xf97316, side: THREE.DoubleSide }));
+          ring.rotation.x = -Math.PI / 2; ring.position.y = 0.14; g.add(ring);
+        }
+        return { g, barR, barB };
+      }
+
+      // ============================================================
+      // 4. BUILD METRO DISTRICT WORLD (4×4, 2 ROTARIES, TURN BAYS, U-TURNS)
+      // ============================================================
+      function buildMetroWorld(modeName) {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x93c5fd);
+        scene.fog = new THREE.Fog(0xbfdbfe, 260, 580);
+
+        scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x334155, 0.95));
+        const sun = new THREE.DirectionalLight(0xfffbeb, 0.85);
+        sun.position.set(90, 150, 110); scene.add(sun);
+
+        // Ground & lowered concrete apron (strictly BELOW asphalt!)
+        const gnd = new THREE.Mesh(new THREE.PlaneGeometry(580, 580), new THREE.MeshStandardMaterial({ color: 0x4d7c4f, roughness: 0.96 }));
+        gnd.rotation.x = -Math.PI / 2; gnd.position.y = -0.2; scene.add(gnd);
+
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(224, 0.12, 224), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.95 }));
+        apron.position.y = -0.11; scene.add(apron); // top face = -0.05 (well below roads!)
+
+        // Roads
+        const rMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+        const yMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const wMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+        ZS.forEach(z => {
+          const r = new THREE.Mesh(new THREE.PlaneGeometry(224, ROAD_W), rMat);
+          r.rotation.x = -Math.PI / 2; r.position.set(0, 0.01, z); scene.add(r);
+          for (let x = -104; x <= 104; x += 6) {
+            if (XS.some(ix => Math.abs(x - ix) < STOP_D + 2)) continue;
+            const d = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.25), yMat);
+            d.rotation.x = -Math.PI / 2; d.position.set(x, 0.025, z); scene.add(d);
+          }
+        });
+        XS.forEach(x => {
+          const r = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, 224), rMat);
+          r.rotation.x = -Math.PI / 2; r.position.set(x, 0.012, 0); scene.add(r);
+          for (let z = -104; z <= 104; z += 6) {
+            if (ZS.some(iz => Math.abs(z - iz) < STOP_D + 2)) continue;
+            const d = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 2.8), yMat);
+            d.rotation.x = -Math.PI / 2; d.position.set(x, 0.025, z); scene.add(d);
+          }
+        });
+
+        // Smooth Curvy Ribbon Road Helper
+        function addCurvedRibbon(pts3, width, yLift, mat, segs, closed) {
+          const curve = new THREE.CatmullRomCurve3(pts3, closed, 'catmullrom', 0.5);
+          const pos = [];
+          const idx = [];
+          const up = new THREE.Vector3(0, 1, 0);
+          for (let i = 0; i <= segs; i++) {
+            const t = closed ? (i % segs) / segs : i / segs;
+            const p = curve.getPointAt(t);
+            const tan = curve.getTangentAt(t).normalize();
+            const right = new THREE.Vector3().crossVectors(tan, up).normalize();
+            const L = p.clone().addScaledVector(right, -width / 2);
+            const R = p.clone().addScaledVector(right, width / 2);
+            pos.push(L.x, L.y + yLift, L.z, R.x, R.y + yLift, R.z);
+            if (i < segs) {
+              const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+              idx.push(a, b, c, b, d, c);
+            }
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          geo.setIndex(idx);
+          geo.computeVertexNormals();
+          const mesh = new THREE.Mesh(geo, mat);
+          scene.add(mesh);
+          return curve;
+        }
+
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.55, roughness: 0.4 });
+        const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.6, roughness: 0.4 });
+        const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const chevMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+
+        function decorateCurve(curve, width, segs, closed, withLamps, withRails) {
+          const up = new THREE.Vector3(0, 1, 0);
+          const dashCount = Math.floor(segs / 3.2);
+          for (let i = 0; i < dashCount; i++) {
+            const t = (i + 0.5) / dashCount;
+            const p = curve.getPointAt(t);
+            const tan = curve.getTangentAt(t).normalize();
+            const yaw = Math.atan2(tan.x, tan.z);
+            const d = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 2.4), yMat);
+            d.position.set(p.x, p.y + 0.055, p.z); d.rotation.y = yaw; scene.add(d);
+            if (withRails && i % 2 === 0) {
+              const right = new THREE.Vector3().crossVectors(tan, up).normalize();
+              [-1, 1].forEach(side => {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), railMat);
+                const gp = p.clone().addScaledVector(right, side * (width / 2 + 0.45));
+                post.position.set(gp.x, gp.y + 0.42, gp.z); post.rotation.y = yaw; scene.add(post);
+              });
+            }
+          }
+          if (withLamps) {
+            const lampCount = Math.max(4, Math.floor(segs / 14));
+            for (let i = 0; i < lampCount; i++) {
+              const t = closed ? i / lampCount : (i + 0.5) / lampCount;
+              const p = curve.getPointAt(t);
+              const tan = curve.getTangentAt(t).normalize();
+              const right = new THREE.Vector3().crossVectors(tan, up).normalize();
+              const side = (i % 2 === 0) ? 1 : -1;
+              const lp = p.clone().addScaledVector(right, side * (width / 2 + 1.35));
+              const lg = new THREE.Group();
+              lg.position.set(lp.x, lp.y, lp.z);
+              const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 6.2, 7), lampPoleMat);
+              pole.position.y = 3.1; lg.add(pole);
+              const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1.5), lampPoleMat);
+              arm.position.set(0, 6.1, 0.6); lg.add(arm);
+              const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), lampGlowMat);
+              bulb.position.set(0, 6.02, 1.25); lg.add(bulb);
+              lg.rotation.y = Math.atan2(-right.x * side, -right.z * side);
+              scene.add(lg);
+            }
+          }
+        }
+
+        // 1) Grand Outer Curvy Ring Beltway
+        const ringVecs = RING_PTS.map(([x, z]) => new THREE.Vector3(x, 0, z));
+        addCurvedRibbon(ringVecs, 11.4, 0.014, curbMat, 220, true);
+        const ringCurve = addCurvedRibbon(ringVecs, 10.0, 0.028, rMat, 220, true);
+        decorateCurve(ringCurve, 10.0, 220, true, true, true);
+
+        // 2) Serpentine NW-to-SE S-Curve Express Bypass
+        const sVecs = SCURVE_PTS.map(([x, z]) => new THREE.Vector3(x, 0, z));
+        addCurvedRibbon(sVecs, 9.0, 0.013, curbMat, 140, false);
+        const sCurve = addCurvedRibbon(sVecs, 7.6, 0.026, rMat, 140, false);
+        decorateCurve(sCurve, 7.6, 140, false, false, false);
+
+        // 3) SW Scenic Chicane with Orange Hazard Chevrons
+        const cVecs = CHICANE_PTS.map(([x, z]) => new THREE.Vector3(x, 0, z));
+        addCurvedRibbon(cVecs, 8.2, 0.015, curbMat, 80, false);
+        const chCurve = addCurvedRibbon(cVecs, 6.8, 0.030, rMat, 80, false);
+        decorateCurve(chCurve, 6.8, 80, false, false, true);
+        [0.25, 0.5, 0.75].forEach(t => {
+          const p = chCurve.getPointAt(t);
+          const tan = chCurve.getTangentAt(t).normalize();
+          const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+          const sign = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.3, 1.3), chevMat);
+          const sp = p.clone().addScaledVector(right, 4.8);
+          sign.position.set(sp.x, 1.35, sp.z); sign.rotation.y = Math.atan2(tan.x, tan.z); scene.add(sign);
+        });
+
+        // 4) Arched Curved Hospital Flyover Ramp (NE Sector)
+        const fVecs = FLYOVER_PTS.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+        const flyCurve = addCurvedRibbon(fVecs, 8.4, 0.15, curbMat, 70, false);
+        addCurvedRibbon(fVecs, 6.8, 0.22, rMat, 70, false);
+        decorateCurve(flyCurve, 6.8, 70, false, true, true);
+        [0.22, 0.4, 0.6, 0.78].forEach(t => {
+          const p = flyCurve.getPointAt(t);
+          if (p.y > 0.8) {
+            const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.05, p.y + 0.2, 10), curbMat);
+            pier.position.set(p.x, p.y / 2 - 0.1, p.z); scene.add(pier);
+          }
+        });
+
+        // City blocks with buildings & parks
+        const bMat = new THREE.MeshStandardMaterial({ map: winTex, roughness: 0.55, metalness: 0.25 });
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+        function addTree(tx, tz) {
+          const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 2.4, 8), trunkMat); tr.position.set(tx, 1.2, tz); scene.add(tr);
+          const cr = new THREE.Mesh(new THREE.SphereGeometry(1.8, 10, 10), leafMat); cr.position.set(tx, 3.2, tz); scene.add(cr);
+        }
+
+        const blockCenters = [-52, 0, 52];
+        blockCenters.forEach((bx, bi) => {
+          blockCenters.forEach((bz, bj) => {
+            if ((bi + bj) % 3 === 1) {
+              // Landscaped Park Block
+              const pk = new THREE.Mesh(new THREE.BoxGeometry(34, 0.16, 34), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.9 }));
+              pk.position.set(bx, 0.04, bz); scene.add(pk);
+              const pond = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 0.2, 20), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2 }));
+              pond.position.set(bx, 0.05, bz); scene.add(pond);
+              addTree(bx - 11, bz - 11); addTree(bx + 11, bz - 11); addTree(bx - 11, bz + 11); addTree(bx + 11, bz + 11);
+            } else {
+              const h1 = 16 + ((bi * 3 + bj) % 4) * 6;
+              const h2 = 12 + ((bi + bj * 2) % 3) * 5;
+              const b1 = new THREE.Mesh(new THREE.BoxGeometry(13, h1, 16), bMat);
+              b1.position.set(bx - 7, h1 / 2, bz); scene.add(b1);
+              const b2 = new THREE.Mesh(new THREE.BoxGeometry(11, h2, 12), bMat);
+              b2.position.set(bx + 8, h2 / 2, bz + 3); scene.add(b2);
+              addTree(bx + 9, bz - 10);
+            }
+          });
+        });
+
+        // Hospital near M4 (78, -78)
+        const hosp = new THREE.Mesh(new THREE.BoxGeometry(14, 18, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
+        hosp.position.set(95, 9, -95); scene.add(hosp);
+        const hRed = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const hc1 = new THREE.Mesh(new THREE.BoxGeometry(5, 1.4, 0.3), hRed); hc1.position.set(95, 13.5, -88.8); scene.add(hc1);
+        const hc2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5, 0.3), hRed); hc2.position.set(95, 13.5, -88.8); scene.add(hc2);
+
+        // Start & Destination Beacons
+        const startPin = new THREE.Mesh(new THREE.RingGeometry(4.8, 6.2, 28), new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide }));
+        startPin.rotation.x = -Math.PI / 2; startPin.position.y = 0.24; scene.add(startPin);
+        const destPin = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 4.4, 24, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+        scene.add(destPin);
+
+        // 16 INTERSECTIONS WITH ROUNDABOUTS, LEFT-ONLY, RIGHT-SLIP, U-TURN BAYS & 3D POLES
+        const nodes = [];
+        const pMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 });
+        const headMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 });
+        let id = 0;
+
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const x = XS[c], z = ZS[r];
+            const feat = NODE_FEATURES[id] || 'signal';
+
+            const ewBarMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+            const nsBarMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const pulseMat = new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.0 });
+            const ewLenses = [], nsLenses = [];
+
+            if (feat === 'roundabout') {
+              // FULL 3D CIRCULAR ROUNDABOUT
+              const ring = new THREE.Mesh(new THREE.RingGeometry(7.2, 14.5, 40), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9, side: THREE.DoubleSide }));
+              ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.02, z); scene.add(ring);
+
+              const curb = new THREE.Mesh(new THREE.RingGeometry(14.5, 15.6, 40), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide }));
+              curb.rotation.x = -Math.PI / 2; curb.position.set(x, 0.025, z); scene.add(curb);
+
+              const island = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.1, 0.55, 28), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.9 }));
+              island.position.set(x, 0.25, z); scene.add(island);
+
+              const monument = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.4, 5.5, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.35, roughness: 0.3 }));
+              monument.position.set(x, 2.9, z); scene.add(monument);
+
+              const halo = new THREE.Mesh(new THREE.RingGeometry(14.8, 16.0, 36), new THREE.MeshBasicMaterial({ color: 0x7c3aed, side: THREE.DoubleSide }));
+              halo.rotation.x = -Math.PI / 2; halo.position.set(x, 0.04, z); scene.add(halo);
+            } else {
+              // Overhead strip + 4 upright 3D traffic light poles
+              const ewBar = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.14, 0.8), ewBarMat);
+              ewBar.position.set(x, 0.1, z); scene.add(ewBar);
+              const nsBar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 11.6), nsBarMat);
+              nsBar.position.set(x, 0.1, z); scene.add(nsBar);
+
+              // Zebra crosswalk stripes on all 4 approaches
+              [-4.2, -2.5, -0.8, 0.8, 2.5, 4.2].forEach(s => {
+                const cwE = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.65), wMat);
+                cwE.rotation.x = -Math.PI / 2; cwE.position.set(x + 7.2, 0.032, z + s); scene.add(cwE);
+                const cwW = cwE.clone(); cwW.position.x = x - 7.2; scene.add(cwW);
+                const cwN = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 1.7), wMat);
+                cwN.rotation.x = -Math.PI / 2; cwN.position.set(x + s, 0.032, z - 7.2); scene.add(cwN);
+                const cwS = cwN.clone(); cwS.position.z = z + 7.2; scene.add(cwS);
+              });
+
+              const mkPole = (ox, oz, rotY, lensArr) => {
+                const pg = new THREE.Group();
+                pg.position.set(x + ox, 0, z + oz); pg.rotation.y = rotY;
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.0, 8), pMat); pole.position.y = 3.0; pg.add(pole);
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 2.6), pMat); arm.position.set(0, 5.75, 1.2); pg.add(arm);
+                const box = new THREE.Mesh(new THREE.BoxGeometry(0.86, 2.25, 0.62), headMat); box.position.set(0, 5.15, 2.3); pg.add(box);
+                const mkL = (yOff, hex) => {
+                  const lm = new THREE.MeshStandardMaterial({ color: 0x1f2937, emissive: hex, emissiveIntensity: 0.08, roughness: 0.2 });
+                  const s = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), lm); s.position.set(0, 5.15 + yOff, 2.62); pg.add(s);
+                  return lm;
+                };
+                lensArr.push({ r: mkL(0.66, 0xef4444), y: mkL(0.0, 0xf59e0b), g: mkL(-0.66, 0x22c55e) });
+                scene.add(pg);
+              };
+              mkPole(-7.0, 7.0, Math.PI / 2, ewLenses);
+              mkPole(7.0, -7.0, -Math.PI / 2, ewLenses);
+              mkPole(7.0, 7.0, Math.PI, nsLenses);
+              mkPole(-7.0, -7.0, 0, nsLenses);
+
+              // Special painted lane signs & road markings!
+              if (feat === 'left_only') {
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: leftArrowTex }));
+                sign.rotation.x = -Math.PI / 2; sign.position.set(x - 13, 0.04, z + 3.0); scene.add(sign);
+              } else if (feat === 'right_only') {
+                // Dedicated Right-Turn Slip Lane curve
+                const slip = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 4.4), rMat);
+                slip.rotation.x = -Math.PI / 2; slip.rotation.z = -Math.PI / 4;
+                slip.position.set(x - 8.2, 0.018, z + 8.2); scene.add(slip);
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: rightArrowTex }));
+                sign.rotation.x = -Math.PI / 2; sign.position.set(x - 13, 0.04, z + 3.0); scene.add(sign);
+              } else if (feat === 'uturn') {
+                // Concrete median barrier + glowing U-Turn arrow bay
+                const med = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.4, 0.7), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+                med.position.set(x - 17, 0.2, z); scene.add(med);
+                const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: uTurnArrowTex }));
+                sign.rotation.x = -Math.PI / 2; sign.position.set(x - 12.5, 0.04, z + 3.0); scene.add(sign);
+              }
+            }
+
+            const pulse = new THREE.Mesh(new THREE.RingGeometry(7.2, 8.6, 28), pulseMat);
+            pulse.rotation.x = -Math.PI / 2; pulse.position.set(x, 0.26, z); scene.add(pulse);
+
+            nodes.push({
+              id: id++, row: r, col: c, x, z, feat,
+              phase: (r + c) % 2 === 0 ? 'EW' : 'NS',
+              state: 'GREEN', timeInState: (id * 6) % 22, timeInGreen: (id * 6) % 22,
+              emptyTime: 0, evAlert: 0, ewBarMat, nsBarMat, pulseMat, ewLenses, nsLenses
+            });
+          }
+        }
+
+        const autoCar = buildRealisticVehicle(0xf97316, false, true);
+        const autoEV = buildRealisticVehicle(0xf8fafc, true, true);
+        scene.add(autoCar.g); scene.add(autoEV.g);
+
+        const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+        routeLine.position.y = 0.26; scene.add(routeLine);
+
+        // Ambient traffic cruising along the Outer Curvy Ring Road
+        const ringCars = [];
+        for (let ri = 0; ri < 10; ri++) {
+          const laneSide = ri % 2 === 0 ? 1 : -1;
+          const v = buildRealisticVehicle(CAR_PALETTE[(ri * 3 + 1) % CAR_PALETTE.length], false, false);
+          scene.add(v.g);
+          ringCars.push({
+            t: (ri / 10) % 1,
+            speed: (0.022 + (ri % 3) * 0.004) * laneSide,
+            laneOff: laneSide * 2.55,
+            mesh: v.g
+          });
+        }
+
+        return {
+          mode: modeName, scene, nodes, cars: [], ringCurve, ringCars,
+          auto: { x: XS[0], z: ZS[3], wpIdx: 1, speed: 0, angle: Math.PI / 2, arrived: false, time: 0, carObj: autoCar, evObj: autoEV },
+          routeLine, startPin, destPin, stats: { exited: 0, waitSum: 0, qCount: 0 }
+        };
+      }
+
+      const worldFixed = buildMetroWorld('fixed');
+      const worldAdapt = buildMetroWorld('adaptive');
+
+      // ============================================================
+      // 5. SIREN, INPUT & CAMERAS
+      // ============================================================
+      let audioCtx = null, sirenOsc = null, sirenGain = null;
+      function updateSiren() {
+        if (!sirenOn || !isEVMode || paused) {
+          if (sirenGain && audioCtx) sirenGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+          return;
+        }
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC(); sirenOsc = audioCtx.createOscillator(); sirenGain = audioCtx.createGain();
+          sirenOsc.type = 'sine'; sirenGain.gain.value = 0;
+          sirenOsc.connect(sirenGain); sirenGain.connect(audioCtx.destination); sirenOsc.start();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        sirenOsc.frequency.setTargetAtTime(670 + 230 * Math.sin(simTime * 5.2), audioCtx.currentTime, 0.04);
+        sirenGain.gain.setTargetAtTime(0.03, audioCtx.currentTime, 0.08);
+      }
+
+      const keys = { up: false, down: false, left: false, right: false };
+      window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') { keys.up = true; if (viewMode === 'drive') e.preventDefault(); }
+        if (k === 's' || e.key === 'ArrowDown') { keys.down = true; if (viewMode === 'drive') e.preventDefault(); }
+        if (k === 'a' || e.key === 'ArrowLeft') { keys.left = true; if (viewMode === 'drive') e.preventDefault(); }
+        if (k === 'd' || e.key === 'ArrowRight') { keys.right = true; if (viewMode === 'drive') e.preventDefault(); }
+        if (k === 'e' && !e.repeat) toggleEV();
+        if (k === 'c' && !e.repeat) toggleCam();
+        if (k === 'r' && !e.repeat) restartRace();
+      });
+      window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.up = false;
+        if (k === 's' || e.key === 'ArrowDown') keys.down = false;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
+      });
+      document.querySelectorAll('.pad-btn').forEach(btn => {
+        const dir = btn.dataset.key;
+        btn.addEventListener('pointerdown', e => { e.preventDefault(); keys[dir] = true; btn.classList.add('pressed'); });
+        const up = () => { keys[dir] = false; btn.classList.remove('pressed'); };
+        btn.addEventListener('pointerup', up); btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+      });
+
+      function snapCamera(cam, w, instant) {
+        const a = w.auto, alpha = instant ? 1.0 : 0.14;
+        if (camMode === 'overhead') {
+          cam.position.lerp(new THREE.Vector3(0, 205, 165), alpha);
+          cam.lookAt(0, 0, 0);
+        } else if (camMode === 'chase') {
+          cam.position.lerp(new THREE.Vector3(a.x - Math.sin(a.angle) * 16, 8.5, a.z - Math.cos(a.angle) * 16), alpha);
+          cam.lookAt(a.x + Math.sin(a.angle) * 12, 1.5, a.z + Math.cos(a.angle) * 12);
+        } else {
+          cam.position.set(a.x + Math.sin(a.angle) * 1.1, 2.3, a.z + Math.cos(a.angle) * 1.1);
+          cam.lookAt(a.x + Math.sin(a.angle) * 34, 2.7, a.z + Math.cos(a.angle) * 34);
+        }
+      }
+
+      function toggleCam() {
+        camMode = camMode === 'overhead' ? 'chase' : camMode === 'chase' ? 'driver' : 'overhead';
+        const labels = { overhead: 'Cam: Overhead (C)', chase: 'Cam: Chase 3D (C)', driver: 'Cam: Driver POV (C)' };
+        document.getElementById('btn-cam').textContent = labels[camMode];
+        document.getElementById('cockpit-overlay').classList.toggle('show', camMode === 'driver');
+        snapCamera(camLeft, worldFixed, true); snapCamera(camRight, worldAdapt, true); snapCamera(camFull, worldAdapt, true);
+      }
+
+      // ============================================================
+      // 6. SYNCED TRAFFIC & SIMULATION
+      // ============================================================
+      let rngState = 2026;
+      function sRand() { rngState = (rngState * 1664525 + 1013904223) >>> 0; return rngState / 4294967296; }
+      const spawnAcc = {};
+
+      function getRates() {
+        if (currentScenario === 'balanced') return { ew: 0.22, ns: 0.22 };
+        if (currentScenario === 'downtown_jam') return { ew: 0.34, ns: 0.30 };
+        if (currentScenario === 'ring_flow') return { ew: 0.28, ns: 0.26 };
+        return { ew: 0.30, ns: 0.17 };
+      }
+
+      function spawnPair(world, kind, posOverride, colorHex) {
+        const isEW = kind.startsWith('E') || kind.startsWith('W');
+        const idx = parseInt(kind.slice(1), 10);
+        let x, z, dx, dz, rot;
+        if (kind.startsWith('E')) { x = posOverride ?? -WORLD_LIM; z = ZS[idx] + LANE_OFF; dx = 1; dz = 0; rot = Math.PI / 2; }
+        else if (kind.startsWith('W')) { x = posOverride ?? WORLD_LIM; z = ZS[idx] - LANE_OFF; dx = -1; dz = 0; rot = -Math.PI / 2; }
+        else if (kind.startsWith('N')) { x = XS[idx] + LANE_OFF; z = posOverride ?? WORLD_LIM; dx = 0; dz = -1; rot = Math.PI; }
+        else { x = XS[idx] - LANE_OFF; z = posOverride ?? -WORLD_LIM; dx = 0; dz = 1; rot = 0; }
+        const obj = buildRealisticVehicle(colorHex, false, false);
+        obj.g.position.set(x, 0, z); obj.g.rotation.y = rot; world.scene.add(obj.g);
+        world.cars.push({ lane: kind, phase: isEW ? 'EW' : 'NS', x, z, dx, dz, speed: 7.0, maxSpeed: 8.8, wait: 0, mesh: obj.g });
+      }
+
+      function syncAutoMesh(world) {
+        const a = world.auto;
+        a.carObj.g.visible = !isEVMode; a.evObj.g.visible = isEVMode;
+        [a.carObj.g, a.evObj.g].forEach(g => { g.position.set(a.x, 0, a.z); g.rotation.y = a.angle; });
+        if (isEVMode && a.evObj.barR && a.evObj.barB) {
+          const fl = Math.sin(simTime * 18) > 0;
+          a.evObj.barR.material.emissiveIntensity = fl ? 2.8 : 0.1;
+          a.evObj.barB.material.emissiveIntensity = fl ? 0.1 : 2.8;
+        }
+      }
+
+      function resetWorld(world) {
+        world.cars.forEach(c => world.scene.remove(c.mesh)); world.cars = [];
+        world.stats = { exited: 0, waitSum: 0, qCount: 0 };
+        world.nodes.forEach((n, i) => {
+          n.phase = (n.row + n.col) % 2 === 0 ? 'EW' : 'NS';
+          n.state = 'GREEN'; n.timeInState = (i * 5) % 24; n.timeInGreen = (i * 5) % 24;
+          n.emptyTime = 0; n.evAlert = 0;
+        });
+
+        const [sx, sz] = nodeXY(startNodeIdx), [ex, ez] = nodeXY(endNodeIdx);
+        world.startPin.position.set(sx, 0.24, sz);
+        world.destPin.position.set(ex, 12, ez);
+
+        world.auto.x = routeWaypoints[0][0]; world.auto.z = routeWaypoints[0][1];
+        world.auto.wpIdx = 1; world.auto.speed = 0; world.auto.arrived = false; world.auto.time = 0;
+        if (routeWaypoints.length > 1) world.auto.angle = Math.atan2(routeWaypoints[1][0] - routeWaypoints[0][0], routeWaypoints[1][1] - routeWaypoints[0][1]);
+        world.routeLine.geometry.dispose();
+        world.routeLine.geometry = new THREE.BufferGeometry().setFromPoints(routeWaypoints.map(([px, pz]) => new THREE.Vector3(px, 0, pz)));
+        syncAutoMesh(world);
+      }
+
+      function restartRace() {
+        rngState = 2026; simTime = 0;
+        routeWaypoints = buildWaypoints(startNodeIdx, endNodeIdx);
+        Object.keys(spawnAcc).forEach(k => delete spawnAcc[k]);
+        resetWorld(worldFixed); resetWorld(worldAdapt);
+
+        const allLanes = ['E0','E1','E2','E3','W0','W1','W2','W3','N0','N1','N2','N3','S0','S1','S2','S3'];
+        allLanes.forEach(lane => {
+          const posList = (lane.startsWith('E') || lane.startsWith('S')) ? [-88, -46, 6, 52] : [88, 46, -6, -52];
+          posList.forEach(pos => {
+            const col = CAR_PALETTE[Math.floor(sRand() * CAR_PALETTE.length)];
+            spawnPair(worldFixed, lane, pos, col);
+            spawnPair(worldAdapt, lane, pos, col);
+          });
+        });
+        snapCamera(camLeft, worldFixed, true); snapCamera(camRight, worldAdapt, true); snapCamera(camFull, worldAdapt, true);
+        document.getElementById('timer-dest').textContent = `Route: M${startNodeIdx + 1} → M${endNodeIdx + 1}`;
+      }
+
+      function stepWorld(world, dt, rawDt, isUserDriven) {
+        const isAdapt = world.mode === 'adaptive';
+        let totalQ = 0;
+
+        world.nodes.forEach(n => {
+          if (n.evAlert > 0) n.evAlert = Math.max(0, n.evAlert - dt);
+          if (n.feat === 'roundabout') return; // Roundabouts flow continuously without red lights!
+
+          let ewQ = 0, nsQ = 0, ewWait = 0, nsWait = 0;
+          for (const c of world.cars) {
+            const d = c.phase === 'EW' ? (n.x - c.x) * c.dx : (n.z - c.z) * c.dz;
+            const lat = c.phase === 'EW' ? Math.abs(c.z - n.z) : Math.abs(c.x - n.x);
+            if (lat < 7 && d > STOP_D - 1 && d < 36) {
+              if (c.phase === 'EW') { ewQ++; if (c.wait > ewWait) ewWait = c.wait; }
+              else { nsQ++; if (c.wait > nsWait) nsWait = c.wait; }
+            }
+          }
+
+          let autoEW_EV = false, autoNS_EV = false;
+          if (isAdapt && isEVMode && !world.auto.arrived && Math.hypot(world.auto.x - n.x, world.auto.z - n.z) < 42) {
+            if (Math.abs(Math.sin(world.auto.angle)) > 0.5) autoEW_EV = true; else autoNS_EV = true;
+          }
+
+          totalQ += (ewQ + nsQ);
+          const activeQ = n.phase === 'EW' ? ewQ : nsQ, oppQ = n.phase === 'EW' ? nsQ : ewQ;
+          const activeWait = n.phase === 'EW' ? ewWait : nsWait;
+          const oppWait = n.phase === 'EW' ? nsWait : ewWait;
+          const activeEV = n.phase === 'EW' ? autoEW_EV : autoNS_EV;
+          const oppEV = n.phase === 'EW' ? autoNS_EV : autoEW_EV;
+          const predictedPhase = Math.abs(Math.sin(world.auto.angle)) > 0.5 ? 'EW' : 'NS';
+          const predictedDistance = Math.hypot(world.auto.x - n.x, world.auto.z - n.z);
+          const predictedEta = predictedDistance / Math.max(3, world.auto.speed);
+          const arrivalActive = predictedDistance < 62 && predictedEta < 12 && predictedPhase === n.phase ? predictedEta : 0;
+          const arrivalOpp = predictedDistance < 62 && predictedEta < 12 && predictedPhase !== n.phase ? predictedEta : 0;
+
+          if (n.state === 'GREEN') {
+            n.timeInState += dt; n.timeInGreen += dt;
+            if (activeQ === 0) n.emptyTime += dt; else n.emptyTime = 0;
+            const decision = window.TrafficPolicy.decide({
+              fixed: !isAdapt,
+              timeInGreen: n.timeInGreen,
+              activeQ, oppQ, activeWait, oppWait,
+              activeEV, oppEV,
+              arrivalActive,
+              arrivalOpp,
+              emptyActiveTime: n.emptyTime
+            });
+            const sw = decision.switch;
+            if (activeEV || oppEV) n.evAlert = 1.5;
+            if (sw) { n.state = 'YELLOW'; n.timeInState = 0; }
+          } else if (n.state === 'YELLOW') {
+            n.timeInState += dt; if (n.timeInState >= YELLOW_S) { n.state = 'ALL_RED'; n.timeInState = 0; }
+          } else {
+            n.timeInState += dt;
+            if (n.timeInState >= ALL_RED_S) {
+              n.phase = n.phase === 'EW' ? 'NS' : 'EW';
+              n.state = 'GREEN'; n.timeInState = 0; n.timeInGreen = 0; n.emptyTime = 0;
+            }
+          }
+
+          const ewSt = n.phase === 'EW' ? n.state : 'RED', nsSt = n.phase === 'NS' ? n.state : 'RED';
+          n.ewBarMat.color.setHex(ewSt === 'GREEN' ? 0x22c55e : ewSt === 'YELLOW' ? 0xf59e0b : 0xef4444);
+          n.nsBarMat.color.setHex(nsSt === 'GREEN' ? 0x22c55e : nsSt === 'YELLOW' ? 0xf59e0b : 0xef4444);
+          n.ewLenses.forEach(l => {
+            l.r.emissiveIntensity = (ewSt === 'RED' || ewSt === 'ALL_RED') ? 2.1 : 0.04;
+            l.y.emissiveIntensity = ewSt === 'YELLOW' ? 2.1 : 0.04;
+            l.g.emissiveIntensity = ewSt === 'GREEN' ? 2.2 : 0.04;
+          });
+          n.nsLenses.forEach(l => {
+            l.r.emissiveIntensity = (nsSt === 'RED' || nsSt === 'ALL_RED') ? 2.1 : 0.04;
+            l.y.emissiveIntensity = nsSt === 'YELLOW' ? 2.1 : 0.04;
+            l.g.emissiveIntensity = nsSt === 'GREEN' ? 2.2 : 0.04;
+          });
+          n.pulseMat.opacity = n.evAlert > 0 ? (0.55 + 0.3 * Math.sin(simTime * 14)) : 0.0;
+        });
+        world.stats.qCount = totalQ;
+
+        // AI cars
+        for (let i = world.cars.length - 1; i >= 0; i--) {
+          const c = world.cars[i];
+          let target = c.maxSpeed;
+          for (const n of world.nodes) {
+            if (n.feat === 'roundabout') continue;
+            const lat = c.phase === 'EW' ? Math.abs(c.z - n.z) : Math.abs(c.x - n.x);
+            if (lat > 6) continue;
+            const d = c.phase === 'EW' ? (n.x - c.x) * c.dx : (n.z - c.z) * c.dz;
+            if (d > STOP_D - 0.8 && d < STOP_D + 9.5 && !(n.phase === c.phase && n.state === 'GREEN')) {
+              target = Math.min(target, (d - STOP_D) <= 1.2 ? 0 : ((d - STOP_D) / 9.5) * c.maxSpeed);
+            }
+          }
+          for (let j = 0; j < world.cars.length; j++) {
+            if (i === j) continue;
+            const o = world.cars[j];
+            if (o.lane !== c.lane) continue;
+            const ahead = (o.x - c.x) * c.dx + (o.z - c.z) * c.dz;
+            if (ahead > 0 && ahead < CAR_GAP + 4.5) target = Math.min(target, ahead <= CAR_GAP ? 0 : o.speed * 0.85);
+          }
+          const acc = target > c.speed ? 10 : 19;
+          c.speed = c.speed < target ? Math.min(target, c.speed + acc * dt) : Math.max(target, c.speed - acc * dt);
+          c.x += c.dx * c.speed * dt; c.z += c.dz * c.speed * dt;
+          c.mesh.position.set(c.x, 0, c.z);
+          if (c.speed < 1.5) c.wait += dt;
+          if (Math.abs(c.x) > WORLD_LIM + 6 || Math.abs(c.z) > WORLD_LIM + 6) {
+            world.stats.exited++; world.stats.waitSum += c.wait;
+            world.scene.remove(c.mesh); world.cars.splice(i, 1);
+          }
+        }
+
+        // Ambient curvy-ring road vehicles
+        if (world.ringCurve && world.ringCars) {
+          const upV = new THREE.Vector3(0, 1, 0);
+          for (const rc of world.ringCars) {
+            rc.t = (rc.t + rc.speed * dt + 10) % 1;
+            const p = world.ringCurve.getPointAt(rc.t);
+            const tan = world.ringCurve.getTangentAt(rc.t).normalize();
+            const dirSign = rc.speed >= 0 ? 1 : -1;
+            const right = new THREE.Vector3().crossVectors(tan, upV).normalize();
+            const pos = p.clone().addScaledVector(right, rc.laneOff);
+            rc.mesh.position.set(pos.x, pos.y + 0.04, pos.z);
+            rc.mesh.rotation.y = Math.atan2(tan.x * dirSign, tan.z * dirSign);
+          }
+        }
+
+        // Player / Autopilot
+        const a = world.auto;
+        if (isUserDriven) {
+          if (!a.arrived) a.time += rawDt;
+          const pMax = isEVMode ? 24 : 19;
+          if (keys.up) a.speed = Math.min(pMax, a.speed + 22 * rawDt);
+          else if (keys.down) a.speed = Math.max(-10, a.speed - 24 * rawDt);
+          else a.speed *= Math.max(0, 1 - 3.5 * rawDt);
+          if (Math.abs(a.speed) > 0.35) {
+            const td = a.speed >= 0 ? 1 : -1;
+            if (keys.left) a.angle += 2.1 * td * rawDt;
+            if (keys.right) a.angle -= 2.1 * td * rawDt;
+          }
+          const mx = Math.max(-130, Math.min(130, a.x + Math.sin(a.angle) * a.speed * rawDt));
+          const mz = Math.max(-130, Math.min(130, a.z + Math.cos(a.angle) * a.speed * rawDt));
+          const okMetro = (px, pz) => {
+            for (const nd of world.nodes) {
+              if (nd.feat === 'roundabout') {
+                const d = Math.hypot(px - nd.x, pz - nd.z);
+                if (d < 7.6) return false; // solid roundabout center!
+                if (d <= 15.2) return true;
+              }
+            }
+            if (XS.some(ix => Math.abs(px - ix) <= 5.6) && Math.abs(pz) <= 108) return true;
+            if (ZS.some(iz => Math.abs(pz - iz) <= 5.6) && Math.abs(px) <= 108) return true;
+            return false;
+          };
+          if (okMetro(mx, mz)) { a.x = mx; a.z = mz; }
+          else if (okMetro(mx, a.z)) { a.x = mx; a.speed *= 0.7; }
+          else if (okMetro(a.x, mz)) { a.z = mz; a.speed *= 0.7; }
+          else { a.speed *= -0.2; }
+          const [ex, ez] = nodeXY(endNodeIdx);
+          if (Math.hypot(a.x - ex, a.z - ez) < 7.5) a.arrived = true;
+          syncAutoMesh(world);
+        } else if (!a.arrived) {
+          a.time += dt;
+          const wp = routeWaypoints[a.wpIdx];
+          const vx = wp[0] - a.x, vz = wp[1] - a.z, distWp = Math.hypot(vx, vz);
+          if (distWp < 2.5) {
+            if (a.wpIdx < routeWaypoints.length - 1) a.wpIdx++;
+            else { a.arrived = true; a.speed = 0; }
+          } else {
+            const dirX = vx / distWp, dirZ = vz / distWp;
+            a.angle = Math.atan2(dirX, dirZ);
+            let target = isEVMode ? 16.0 : 12.0;
+            const phaseAuto = Math.abs(dirX) > Math.abs(dirZ) ? 'EW' : 'NS';
+            for (const n of world.nodes) {
+              if (n.feat === 'roundabout') continue;
+              const lat = phaseAuto === 'EW' ? Math.abs(a.z - n.z) : Math.abs(a.x - n.x);
+              if (lat > 7) continue;
+              const d = phaseAuto === 'EW' ? (n.x - a.x) * dirX : (n.z - a.z) * dirZ;
+              if (d > STOP_D - 1 && d < STOP_D + 11 && !(n.phase === phaseAuto && n.state === 'GREEN')) {
+                target = Math.min(target, (d - STOP_D) <= 1.5 ? 0 : ((d - STOP_D) / 11) * 12);
+              }
+            }
+            a.speed += (target - a.speed) * Math.min(1, dt * 6);
+            a.x += dirX * a.speed * dt; a.z += dirZ * a.speed * dt;
+          }
+          syncAutoMesh(world);
+        }
+      }
+
+      // ============================================================
+      // 7. MINI-MAP & INTERACTIVE 4×4 ROUTE PLANNER
+      // ============================================================
+      const mmCanvas = document.getElementById('minimap'), mm = mmCanvas.getContext('2d');
+      const bigCanvas = document.getElementById('big-map'), bm = bigCanvas.getContext('2d');
+
+      function drawMap(ctx, W, H, sIdx, eIdx, labels) {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+        const toPx = (wx, wz) => [((wx + 134) / 268) * W, ((wz + 134) / 268) * H];
+
+        const drawPoly = (pts, closed, color, lw) => {
+          ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.beginPath();
+          pts.forEach((pt, i) => {
+            const [px, py] = toPx(pt[0], pt.length === 3 ? pt[2] : pt[1]);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          if (closed) ctx.closePath();
+          ctx.stroke();
+        };
+
+        // Curvy Ring Road, S-Curve Express Bypass, SW Chicane & Hospital Flyover
+        drawPoly(RING_PTS, true, '#475569', labels ? 8 : 3.6);
+        drawPoly(SCURVE_PTS, false, '#64748b', labels ? 5.5 : 2.5);
+        drawPoly(CHICANE_PTS, false, '#d97706', labels ? 4.5 : 2.0);
+        drawPoly(FLYOVER_PTS, false, '#38bdf8', labels ? 5 : 2.2);
+
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = labels ? 10 : 4.6;
+        ZS.forEach(z => { const [a, b] = toPx(-104, z); const [c, d] = toPx(104, z); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); });
+        XS.forEach(x => { const [a, b] = toPx(x, -104); const [c, d] = toPx(x, 104); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); });
+
+        const wps = buildWaypoints(sIdx, eIdx);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = labels ? 4 : 2.4; ctx.setLineDash(labels ? [8, 5] : [4, 3]);
+        ctx.beginPath();
+        wps.forEach(([wx, wz], i) => { const [px, py] = toPx(wx, wz); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+        ctx.stroke(); ctx.setLineDash([]);
+
+        worldAdapt.nodes.forEach((n, i) => {
+          const [px, py] = toPx(n.x, n.z);
+          const isS = i === sIdx, isE = i === eIdx;
+          const r = labels ? (n.feat === 'roundabout' ? 15 : 12) : (isS || isE ? 4.8 : n.feat === 'roundabout' ? 4.2 : 2.8);
+          let col = n.feat === 'roundabout' ? '#7c3aed' : n.feat === 'left_only' ? '#0284c7' : n.feat === 'right_only' ? '#059669' : n.feat === 'uturn' ? '#d97706' : (n.state === 'GREEN' ? '#22c55e' : n.state === 'YELLOW' ? '#f59e0b' : '#ef4444');
+          if (isS) col = '#10b981'; if (isE) col = '#ef4444';
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+          if (labels) {
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(`M${i + 1}`, px, py);
+          }
+        });
+
+        if (!labels) {
+          const [ax, ay] = toPx(worldAdapt.auto.x, worldAdapt.auto.z);
+          ctx.fillStyle = isEVMode ? '#fff' : '#f97316';
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(ax, ay, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      function updatePickStatus() {
+        document.getElementById('pick-start').textContent = nodeLabel(pickStartIdx);
+        document.getElementById('pick-end').textContent = nodeLabel(pickEndIdx);
+        drawMap(bm, bigCanvas.width, bigCanvas.height, pickStartIdx, pickEndIdx, true);
+      }
+
+      function openMapModal() {
+        pickStartIdx = startNodeIdx; pickEndIdx = endNodeIdx; nextPickIsStart = true;
+        document.getElementById('map-modal').classList.add('open'); updatePickStatus();
+      }
+      function closeMapModal() { document.getElementById('map-modal').classList.remove('open'); }
+
+      document.getElementById('minimap-card').addEventListener('click', openMapModal);
+      document.getElementById('btn-open-map').addEventListener('click', openMapModal);
+      document.getElementById('btn-close-map').addEventListener('click', closeMapModal);
+      document.getElementById('btn-clear-pick').addEventListener('click', () => { nextPickIsStart = true; });
+      document.getElementById('btn-apply-route').addEventListener('click', () => {
+        startNodeIdx = pickStartIdx; endNodeIdx = pickEndIdx; closeMapModal(); restartRace();
+      });
+
+      bigCanvas.addEventListener('click', e => {
+        const rect = bigCanvas.getBoundingClientRect();
+        const cx = (e.clientX - rect.left) * (bigCanvas.width / rect.width);
+        const cy = (e.clientY - rect.top) * (bigCanvas.height / rect.height);
+        let best = -1, bestDist = 36;
+        worldAdapt.nodes.forEach((n, i) => {
+          const px = ((n.x + 134) / 268) * bigCanvas.width;
+          const py = ((n.z + 134) / 268) * bigCanvas.height;
+          const d = Math.hypot(cx - px, cy - py);
+          if (d < bestDist) { bestDist = d; best = i; }
+        });
+        if (best >= 0) {
+          if (nextPickIsStart) { pickStartIdx = best; nextPickIsStart = false; }
+          else { pickEndIdx = best; nextPickIsStart = true; }
+          updatePickStatus();
+        }
+      });
+
+      // ============================================================
+      // 8. UI CONTROLS & MAIN LOOP
+      // ============================================================
+      function setViewMode(m) {
+        viewMode = m;
+        const isRace = m === 'race';
+        document.getElementById('view-race').classList.toggle('active-green', isRace);
+        document.getElementById('view-drive').classList.toggle('active-green', !isRace);
+        document.getElementById('split-divider').style.display = isRace ? 'block' : 'none';
+        document.getElementById('badge-left').style.display = isRace ? 'block' : 'none';
+        document.getElementById('badge-right').style.display = isRace ? 'block' : 'none';
+        document.getElementById('bar-fixed').style.visibility = isRace ? 'visible' : 'hidden';
+        document.getElementById('drive-hint').classList.toggle('show', !isRace);
+        document.getElementById('touch-pad').classList.toggle('show', !isRace);
+        if (!isRace && camMode === 'overhead') { camMode = 'chase'; document.getElementById('btn-cam').textContent = 'Cam: Chase 3D (C)'; }
+        restartRace();
+      }
+
+      function toggleEV() {
+        isEVMode = !isEVMode;
+        const b = document.getElementById('btn-ev-mode');
+        b.textContent = isEVMode ? 'Mode: Ambulance (E)' : 'Mode: Car (E)';
+        b.classList.toggle('active-ev', isEVMode);
+        syncAutoMesh(worldFixed); syncAutoMesh(worldAdapt);
+      }
+
+      document.getElementById('view-race').addEventListener('click', () => setViewMode('race'));
+      document.getElementById('view-drive').addEventListener('click', () => setViewMode('drive'));
+      document.getElementById('btn-ev-mode').addEventListener('click', toggleEV);
+      document.getElementById('btn-cam').addEventListener('click', toggleCam);
+      document.getElementById('btn-siren').addEventListener('click', () => {
+        sirenOn = !sirenOn;
+        const b = document.getElementById('btn-siren');
+        b.textContent = sirenOn ? 'Siren: On' : 'Siren: Off';
+        b.classList.toggle('active-blue', sirenOn);
+      });
+      document.getElementById('scenario-sel').addEventListener('change', e => { currentScenario = e.target.value; restartRace(); });
+      document.getElementById('btn-speed').addEventListener('click', () => {
+        simSpeed = simSpeed === 1 ? 2 : simSpeed === 2 ? 3 : 1;
+        document.getElementById('btn-speed').textContent = `${simSpeed}×`;
+      });
+      document.getElementById('btn-restart').addEventListener('click', restartRace);
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        paused = !paused; document.getElementById('btn-pause').textContent = paused ? 'Resume' : 'Pause';
+      });
+      window.addEventListener('resize', () => renderer.setSize(window.innerWidth, window.innerHeight));
+
+      function updateHUD() {
+        const tf = worldFixed.auto.time, ta = worldAdapt.auto.time;
+        document.getElementById('t-fixed').textContent = viewMode === 'drive' ? '—' : `${tf.toFixed(1)}s${worldFixed.auto.arrived ? ' ✓' : ''}`;
+        document.getElementById('t-adapt').textContent = `${ta.toFixed(1)}s${worldAdapt.auto.arrived ? ' ✓' : ''}`;
+        const diffEl = document.getElementById('t-diff');
+        if (viewMode === 'drive') diffEl.textContent = worldAdapt.auto.arrived ? `Arrived in ${ta.toFixed(1)}s!` : 'Drive to red beacon!';
+        else if (worldFixed.auto.arrived && worldAdapt.auto.arrived) {
+          const d = tf - ta;
+          diffEl.textContent = d > 0.2 ? `Adaptive won by ${d.toFixed(1)}s!` : d < -0.2 ? `Fixed faster by ${(-d).toFixed(1)}s` : 'Tie!';
+        } else if (worldAdapt.auto.arrived) diffEl.textContent = 'Adaptive arrived first!';
+        else if (worldFixed.auto.arrived) diffEl.textContent = 'Fixed arrived first!';
+        else diffEl.textContent = 'Racing across Metro District...';
+
+        document.getElementById('f-wait').textContent = worldFixed.stats.exited ? `${(worldFixed.stats.waitSum / worldFixed.stats.exited).toFixed(1)}s` : '0.0s';
+        document.getElementById('f-q').textContent = worldFixed.stats.qCount;
+        document.getElementById('f-exit').textContent = worldFixed.stats.exited;
+        document.getElementById('a-wait').textContent = worldAdapt.stats.exited ? `${(worldAdapt.stats.waitSum / worldAdapt.stats.exited).toFixed(1)}s` : '0.0s';
+        document.getElementById('a-q').textContent = worldAdapt.stats.qCount;
+        document.getElementById('a-exit').textContent = worldAdapt.stats.exited;
+      }
+
+      restartRace();
+      let lastTs = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+
+        if (!paused) {
+          const dt = rawDt * simSpeed;
+          simTime += dt;
+          const rates = getRates();
+          const allLanes = ['E0','E1','E2','E3','W0','W1','W2','W3','N0','N1','N2','N3','S0','S1','S2','S3'];
+          allLanes.forEach(lane => {
+            const r = (lane.startsWith('E') || lane.startsWith('W')) ? rates.ew : rates.ns;
+            spawnAcc[lane] = (spawnAcc[lane] || 0) + r * dt * 0.4;
+            if (spawnAcc[lane] >= 1.0) {
+              spawnAcc[lane] -= 1.0;
+              const col = CAR_PALETTE[Math.floor(sRand() * CAR_PALETTE.length)];
+              spawnPair(worldFixed, lane, undefined, col);
+              spawnPair(worldAdapt, lane, undefined, col);
+            }
+          });
+          if (viewMode === 'race') { stepWorld(worldFixed, dt, rawDt, false); stepWorld(worldAdapt, dt, rawDt, false); }
+          else { stepWorld(worldAdapt, dt, rawDt, true); }
+          updateSiren();
+          updateHUD();
+          drawMap(mm, mmCanvas.width, mmCanvas.height, startNodeIdx, endNodeIdx, false);
+        }
+
+        const W = window.innerWidth, H = window.innerHeight;
+        if (viewMode === 'race') {
+          const halfW = Math.floor(W / 2);
+          camLeft.aspect = halfW / H; camLeft.updateProjectionMatrix();
+          camRight.aspect = (W - halfW) / H; camRight.updateProjectionMatrix();
+          snapCamera(camLeft, worldFixed, false); snapCamera(camRight, worldAdapt, false);
+          renderer.setViewport(0, 0, halfW, H); renderer.setScissor(0, 0, halfW, H); renderer.render(worldFixed.scene, camLeft);
+          renderer.setViewport(halfW, 0, W - halfW, H); renderer.setScissor(halfW, 0, W - halfW, H); renderer.render(worldAdapt.scene, camRight);
+        } else {
+          camFull.aspect = W / H; camFull.updateProjectionMatrix();
+          snapCamera(camFull, worldAdapt, false);
+          renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.render(worldAdapt.scene, camFull);
+        }
+      }
+      window.onload = () => requestAnimationFrame(animate);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const ms = document.getElementById('map-switcher');
+      if (ms) {
+        ms.addEventListener('change', function () {
+          if (this.value) window.location.href = this.value;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

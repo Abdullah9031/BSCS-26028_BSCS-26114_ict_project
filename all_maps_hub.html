@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traffic Signal Map Hub</title>
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; font-family: Inter, system-ui, sans-serif; background: #0f172a; }
+    .hub-bar { position: fixed; inset: 0 0 auto 0; z-index: 10; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; color: #f8fafc; background: rgba(15,23,42,.92); border-bottom: 1px solid rgba(148,163,184,.22); }
+    .hub-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+    .hub-dot { width: 10px; height: 10px; border-radius: 50%; background: #10b981; box-shadow: 0 0 10px #10b981; }
+    .hub-controls { display: flex; align-items: center; gap: 8px; }
+    select { padding: 7px 9px; border-radius: 7px; border: 1px solid rgba(148,163,184,.28); background: #334155; color: #f8fafc; }
+    #map-frame { position: fixed; inset: 56px 0 0 0; width: 100%; height: calc(100% - 56px); border: 0; background: #0f172a; }
+    .loading { position: fixed; inset: 56px 0 0 0; z-index: 5; display: grid; place-items: center; color: #94a3b8; background: #0f172a; }
+    .loading.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="hub-bar">
+    <div class="hub-brand"><span class="hub-dot"></span><span>Traffic Signal Hub • All 7 Maps</span></div>
+    <div class="hub-controls">
+      <label for="hub-map-select">Select Map</label>
+      <select id="hub-map-select">
+        <option value="index.html">Single Intersection (Main)</option>
+        <option value="corridor.html">3-Intersection Corridor</option>
+        <option value="city_race.html">City Race 3×3</option>
+        <option value="metro_map.html">Metro 4×4</option>
+        <option value="street_network.html">Urban Street Network</option>
+        <option value="coastal_harbor.html">Coastal Harbor & Bridges</option>
+        <option value="alpine_valley.html">Alpine Valley & River Pass</option>
+      </select>
+    </div>
+  </header>
+  <div class="loading" id="loading">Loading selected map…</div>
+  <iframe id="map-frame" title="Selected Traffic Simulator Map" loading="lazy"></iframe>
+  <script>
+    const select = document.getElementById('hub-map-select');
+    const frame = document.getElementById('map-frame');
+    const loading = document.getElementById('loading');
+    const map = new URLSearchParams(location.search).get('map');
+    const valid = [...select.options].some(option => option.value === map);
+    const initial = valid ? map : 'index.html';
+    select.value = initial;
+    function hideLoading() {
+      loading.classList.add('hidden');
+      loading.style.display = 'none';
+    }
+    function loadMap(value) {
+      loading.classList.remove('hidden');
+      loading.style.display = 'grid';
+      frame.src = value;
+      history.replaceState(null, '', `${location.pathname}?map=${encodeURIComponent(value)}`);
+    }
+    frame.addEventListener('load', hideLoading);
+    setTimeout(hideLoading, 2500);
+    select.addEventListener('change', () => loadMap(select.value));
+    const scheduleMapLoad = window.requestIdleCallback || (callback => setTimeout(callback, 80));
+    scheduleMapLoad(() => loadMap(initial), { timeout: 300 });
+  </script>
+</body>
+</html>

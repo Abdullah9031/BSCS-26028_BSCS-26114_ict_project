@@ -1,0 +1,241 @@
+controller,scenario,seed,total_arrived,total_served,throughput_veh_per_min,avg_wait_s,p95_wait_s,max_wait_s,avg_queue_length,max_queue_length,phase_switches,clearance_time_s,clearance_pct,ev_total,ev_served,ev_avg_wait_s,ev_max_wait_s,scenario_key
+Fixed Timer (30s),Light Balanced,101,442,439,14.63,17.77,44.0,59.0,4.12,13,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,102,459,456,15.2,17.99,44.0,46.0,4.33,15,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,103,441,431,14.37,19.49,43.0,49.0,4.54,14,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,104,423,420,14.0,18.3,43.0,47.0,4.07,13,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,105,425,421,14.03,18.4,44.0,47.0,4.11,13,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,106,481,473,15.77,17.36,42.0,47.0,4.38,12,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,107,444,440,14.67,17.53,43.85,48.0,4.08,13,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,108,432,423,14.1,17.21,42.45,48.0,3.9,13,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,109,413,411,13.7,17.85,44.0,50.0,3.87,12,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Light Balanced,110,442,434,14.47,18.54,43.0,47.0,4.31,14,50,250.0,13.89,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,101,442,437,14.57,19.54,50.0,86.0,4.56,13,143,715.0,39.72,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,102,459,456,15.2,32.05,78.0,123.0,7.92,21,156,780.0,43.33,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,103,441,436,14.53,31.53,98.0,145.0,7.48,27,150,747.0,41.5,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,104,423,414,13.8,22.07,63.9,98.0,4.96,17,148,740.0,41.11,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,105,425,422,14.07,17.55,48.8,72.0,3.91,16,141,701.0,38.94,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,106,481,475,15.83,31.21,73.0,96.0,8.07,23,157,784.0,43.56,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,107,444,441,14.7,27.41,61.85,123.0,6.52,16,156,780.0,43.33,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,108,432,426,14.2,46.06,109.0,160.0,10.82,23,162,810.0,45.0,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,109,413,413,13.77,29.06,65.0,89.0,6.44,18,148,740.0,41.11,0,0,0.0,0.0,light_balanced
+Naive Greedy Adaptive,Light Balanced,110,442,436,14.53,29.53,79.0,114.0,7.01,27,152,760.0,42.22,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,101,442,439,14.63,12.37,27.95,42.0,2.79,9,86,430.0,23.89,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,102,459,458,15.27,12.73,27.0,33.0,2.99,14,88,440.0,24.44,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,103,441,439,14.63,12.7,27.0,39.0,2.87,11,89,445.0,24.72,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,104,423,421,14.03,11.66,26.0,32.0,2.51,11,91,455.0,25.28,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,105,425,423,14.1,12.9,27.0,35.0,2.81,10,88,437.0,24.28,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,106,481,477,15.9,12.49,27.0,32.0,3.07,11,92,458.0,25.44,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,107,444,441,14.7,11.13,26.85,33.0,2.5,10,88,436.0,24.22,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,108,432,429,14.3,12.84,27.0,31.0,2.84,9,89,442.0,24.56,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,109,413,413,13.77,12.22,26.0,31.0,2.57,10,88,440.0,24.44,0,0,0.0,0.0,light_balanced
+Optimized Adaptive,Light Balanced,110,442,438,14.6,12.08,27.0,32.0,2.72,9,87,434.0,24.11,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,101,442,439,14.63,12.37,27.95,42.0,2.79,9,86,430.0,23.89,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,102,459,458,15.27,12.73,27.0,33.0,2.99,14,88,440.0,24.44,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,103,441,439,14.63,12.7,27.0,39.0,2.87,11,89,445.0,24.72,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,104,423,421,14.03,11.66,26.0,32.0,2.51,11,91,455.0,25.28,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,105,425,423,14.1,12.9,27.0,35.0,2.81,10,88,437.0,24.28,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,106,481,477,15.9,12.49,27.0,32.0,3.07,11,92,458.0,25.44,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,107,444,441,14.7,11.13,26.85,33.0,2.5,10,88,436.0,24.22,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,108,432,429,14.3,12.84,27.0,31.0,2.84,9,89,442.0,24.56,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,109,413,413,13.77,12.22,26.0,31.0,2.57,10,88,440.0,24.44,0,0,0.0,0.0,light_balanced
+Adaptive + EV Preemption,Light Balanced,110,442,438,14.6,12.08,27.0,32.0,2.72,9,87,434.0,24.11,0,0,0.0,0.0,light_balanced
+Fixed Timer (30s),Moderate Balanced,101,1054,1044,34.8,25.55,52.0,88.0,14.38,35,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,102,1052,1039,34.63,23.5,46.0,73.0,13.16,25,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,103,1025,1011,33.7,24.02,49.0,86.0,13.12,28,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,104,1002,990,33.0,21.61,45.0,67.0,11.48,26,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,105,1003,987,32.9,23.08,47.0,75.0,12.31,27,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,106,1043,1034,34.47,22.74,46.0,62.0,12.6,27,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,107,1058,1029,34.3,24.61,51.0,81.0,13.89,33,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,108,1006,995,33.17,22.75,46.0,60.0,12.16,26,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,109,1016,993,33.1,23.31,46.0,69.0,12.6,28,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Moderate Balanced,110,1047,1019,33.97,24.52,48.0,73.0,13.7,28,50,250.0,13.89,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,101,1054,567,18.9,453.53,874.35,981.0,265.25,487,156,777.0,43.17,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,102,1052,574,19.13,418.02,785.45,889.0,243.99,479,157,781.0,43.39,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,103,1025,561,18.7,424.39,803.8,880.0,241.36,467,157,781.0,43.39,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,104,1002,535,17.83,425.03,780.75,944.0,236.3,467,159,795.0,44.17,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,105,1003,573,19.1,363.34,733.0,868.0,202.14,432,153,765.0,42.5,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,106,1043,566,18.87,407.05,766.8,857.0,235.55,485,156,780.0,43.33,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,107,1058,602,20.07,373.87,737.15,919.0,219.42,456,152,757.0,42.06,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,108,1006,603,20.1,381.54,752.0,906.0,212.91,407,153,760.0,42.22,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,109,1016,558,18.6,418.34,796.0,895.0,235.82,459,157,785.0,43.61,0,0,0.0,0.0,moderate_balanced
+Naive Greedy Adaptive,Moderate Balanced,110,1047,572,19.07,396.8,759.8,917.0,230.49,475,155,775.0,43.06,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,101,1054,1046,34.87,22.81,49.0,82.0,12.77,35,63,315.0,17.5,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,102,1052,1043,34.77,21.19,40.0,56.0,11.81,24,63,315.0,17.5,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,103,1025,1013,33.77,20.03,43.0,59.0,10.85,24,66,330.0,18.33,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,104,1002,997,33.23,18.9,38.0,53.0,9.96,21,66,330.0,18.33,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,105,1003,994,33.13,18.53,39.0,53.0,9.77,23,64,320.0,17.78,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,106,1043,1036,34.53,19.06,39.0,61.0,10.47,24,65,322.0,17.89,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,107,1058,1033,34.43,21.52,42.0,71.0,12.08,31,63,315.0,17.5,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,108,1006,997,33.23,18.88,39.0,55.0,10.0,22,66,330.0,18.33,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,109,1016,1001,33.37,19.77,39.0,61.0,10.6,24,67,335.0,18.61,0,0,0.0,0.0,moderate_balanced
+Optimized Adaptive,Moderate Balanced,110,1047,1025,34.17,20.81,41.0,63.0,11.54,25,64,320.0,17.78,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,101,1054,1046,34.87,22.81,49.0,82.0,12.77,35,63,315.0,17.5,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,102,1052,1043,34.77,21.19,40.0,56.0,11.81,24,63,315.0,17.5,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,103,1025,1013,33.77,20.03,43.0,59.0,10.85,24,66,330.0,18.33,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,104,1002,997,33.23,18.9,38.0,53.0,9.96,21,66,330.0,18.33,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,105,1003,994,33.13,18.53,39.0,53.0,9.77,23,64,320.0,17.78,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,106,1043,1036,34.53,19.06,39.0,61.0,10.47,24,65,322.0,17.89,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,107,1058,1033,34.43,21.52,42.0,71.0,12.08,31,63,315.0,17.5,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,108,1006,997,33.23,18.88,39.0,55.0,10.0,22,66,330.0,18.33,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,109,1016,1001,33.37,19.77,39.0,61.0,10.6,24,67,335.0,18.61,0,0,0.0,0.0,moderate_balanced
+Adaptive + EV Preemption,Moderate Balanced,110,1047,1025,34.17,20.81,41.0,63.0,11.54,25,64,320.0,17.78,0,0,0.0,0.0,moderate_balanced
+Fixed Timer (30s),Heavy Asymmetric,101,1203,859,28.63,267.92,610.0,675.0,178.58,344,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,102,1188,884,29.47,222.25,595.0,680.0,146.19,304,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,103,1135,855,28.5,225.66,507.0,579.0,141.82,280,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,104,1126,859,28.63,215.96,537.75,620.0,134.62,267,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,105,1143,865,28.83,189.81,434.9,486.0,120.05,278,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,106,1200,890,29.67,237.69,522.0,600.0,157.96,310,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,107,1194,869,28.97,237.58,554.0,638.0,157.11,325,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,108,1162,866,28.87,238.1,533.0,609.0,153.23,296,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,109,1174,868,28.93,234.77,510.0,583.0,152.64,306,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Heavy Asymmetric,110,1149,873,29.1,204.9,473.6,550.0,130.31,276,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,101,1203,926,30.87,214.1,937.7,1496.0,142.58,283,110,550.0,30.56,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,102,1188,854,28.47,248.73,1080.65,1584.0,163.69,335,118,590.0,32.78,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,103,1135,856,28.53,223.21,932.8,1542.0,140.27,279,118,588.0,32.67,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,104,1126,865,28.83,204.66,885.25,1342.0,127.54,263,116,580.0,32.22,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,105,1143,845,28.17,235.73,935.6,1497.0,149.22,300,118,590.0,32.78,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,106,1200,867,28.9,264.82,1057.0,1550.0,176.06,342,117,582.0,32.33,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,107,1194,887,29.57,234.1,959.35,1529.0,154.79,311,115,575.0,31.94,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,108,1162,845,28.17,255.63,1084.25,1623.0,164.55,322,119,593.0,32.94,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,109,1174,877,29.23,234.41,932.7,1567.0,152.4,297,116,576.0,32.0,0,0,0.0,0.0,heavy_asymmetric
+Naive Greedy Adaptive,Heavy Asymmetric,110,1149,845,28.17,238.65,974.8,1426.0,151.87,304,118,590.0,32.78,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,101,1203,1200,40.0,31.97,68.0,87.0,20.7,44,48,240.0,13.33,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,102,1188,1170,39.0,23.54,46.65,65.0,14.88,31,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,103,1135,1113,37.1,18.34,38.0,62.0,10.95,29,56,280.0,15.56,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,104,1126,1114,37.13,20.02,45.0,64.0,11.9,30,56,280.0,15.56,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,105,1143,1120,37.33,20.03,43.0,65.0,12.1,26,55,275.0,15.28,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,106,1200,1195,39.83,25.37,54.0,69.0,16.25,34,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,107,1194,1170,39.0,25.25,58.0,72.0,16.1,34,49,244.0,13.56,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,108,1162,1156,38.53,23.69,53.0,67.0,14.65,34,53,265.0,14.72,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,109,1174,1156,38.53,21.95,48.0,64.0,13.67,39,54,270.0,15.0,0,0,0.0,0.0,heavy_asymmetric
+Optimized Adaptive,Heavy Asymmetric,110,1149,1130,37.67,21.57,46.0,68.0,13.14,32,53,265.0,14.72,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,101,1203,1200,40.0,31.97,68.0,87.0,20.7,44,48,240.0,13.33,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,102,1188,1170,39.0,23.54,46.65,65.0,14.88,31,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,103,1135,1113,37.1,18.34,38.0,62.0,10.95,29,56,280.0,15.56,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,104,1126,1114,37.13,20.02,45.0,64.0,11.9,30,56,280.0,15.56,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,105,1143,1120,37.33,20.03,43.0,65.0,12.1,26,55,275.0,15.28,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,106,1200,1195,39.83,25.37,54.0,69.0,16.25,34,50,250.0,13.89,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,107,1194,1170,39.0,25.25,58.0,72.0,16.1,34,49,244.0,13.56,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,108,1162,1156,38.53,23.69,53.0,67.0,14.65,34,53,265.0,14.72,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,109,1174,1156,38.53,21.95,48.0,64.0,13.67,39,54,270.0,15.0,0,0,0.0,0.0,heavy_asymmetric
+Adaptive + EV Preemption,Heavy Asymmetric,110,1149,1130,37.67,21.57,46.0,68.0,13.14,32,53,265.0,14.72,0,0,0.0,0.0,heavy_asymmetric
+Fixed Timer (30s),Rush-Hour Shift,101,1231,1101,36.7,172.68,436.5,531.0,117.48,185,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,102,1213,1057,35.23,134.21,357.6,465.0,89.85,160,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,103,1180,1065,35.5,158.67,431.0,509.0,103.43,171,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,104,1132,1000,33.33,124.18,333.45,419.0,77.54,142,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,105,1154,1028,34.27,104.63,262.35,302.0,66.51,128,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,106,1218,1066,35.53,163.06,386.15,493.0,109.74,165,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,107,1219,1062,35.4,157.21,347.1,408.0,105.88,166,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,108,1160,1045,34.83,131.9,308.0,366.0,84.42,132,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,109,1198,1063,35.43,150.55,372.0,451.0,99.61,156,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Rush-Hour Shift,110,1189,1045,34.83,142.54,308.0,344.0,93.57,149,50,250.0,13.89,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,101,1231,862,28.73,276.57,887.0,1073.0,188.66,377,118,588.0,32.67,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,102,1213,802,26.73,304.83,966.4,1154.0,204.98,417,126,626.0,34.78,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,103,1180,800,26.67,301.99,958.05,1091.0,197.53,380,125,623.0,34.61,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,104,1132,799,26.63,255.88,867.9,1091.0,160.48,335,125,625.0,34.72,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,105,1154,765,25.5,299.22,955.4,1081.0,191.41,389,129,645.0,35.83,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,106,1218,854,28.47,280.76,894.05,1095.0,189.5,370,118,590.0,32.78,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,107,1219,836,27.87,283.6,926.7,1063.0,191.59,383,121,604.0,33.56,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,108,1160,798,26.6,294.51,913.2,1058.0,189.35,371,125,625.0,34.72,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,109,1198,847,28.23,267.7,883.3,1045.0,177.7,357,120,598.0,33.22,0,0,0.0,0.0,rush_hour_wave
+Naive Greedy Adaptive,Rush-Hour Shift,110,1189,833,27.77,272.36,890.6,1070.0,179.44,359,121,605.0,33.61,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,101,1231,1226,40.87,27.15,60.5,110.0,17.89,42,49,245.0,13.61,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,102,1213,1190,39.67,27.99,56.0,69.0,18.2,41,48,240.0,13.33,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,103,1180,1165,38.83,25.03,51.0,80.0,15.76,34,51,255.0,14.17,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,104,1132,1121,37.37,21.14,48.0,66.0,12.67,36,57,285.0,15.83,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,105,1154,1136,37.87,21.16,44.0,64.0,12.94,35,56,280.0,15.56,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,106,1218,1202,40.07,27.39,52.15,68.0,17.87,37,51,255.0,14.17,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,107,1219,1191,39.7,26.25,55.0,76.0,17.12,33,49,245.0,13.61,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,108,1160,1155,38.5,24.15,52.0,65.0,14.92,35,52,260.0,14.44,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,109,1198,1184,39.47,25.05,50.0,65.0,16.02,38,51,255.0,14.17,0,0,0.0,0.0,rush_hour_wave
+Optimized Adaptive,Rush-Hour Shift,110,1189,1183,39.43,21.97,48.0,67.0,13.86,37,54,265.0,14.72,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,101,1231,1226,40.87,27.15,60.5,110.0,17.89,42,49,245.0,13.61,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,102,1213,1190,39.67,27.99,56.0,69.0,18.2,41,48,240.0,13.33,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,103,1180,1165,38.83,25.03,51.0,80.0,15.76,34,51,255.0,14.17,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,104,1132,1121,37.37,21.14,48.0,66.0,12.67,36,57,285.0,15.83,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,105,1154,1136,37.87,21.16,44.0,64.0,12.94,35,56,280.0,15.56,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,106,1218,1202,40.07,27.39,52.15,68.0,17.87,37,51,255.0,14.17,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,107,1219,1191,39.7,26.25,55.0,76.0,17.12,33,49,245.0,13.61,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,108,1160,1155,38.5,24.15,52.0,65.0,14.92,35,52,260.0,14.44,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,109,1198,1184,39.47,25.05,50.0,65.0,16.02,38,51,255.0,14.17,0,0,0.0,0.0,rush_hour_wave
+Adaptive + EV Preemption,Rush-Hour Shift,110,1189,1183,39.43,21.97,48.0,67.0,13.86,37,54,265.0,14.72,0,0,0.0,0.0,rush_hour_wave
+Fixed Timer (30s),Bursty Platoons,101,1139,1118,37.27,41.08,93.0,135.0,25.37,42,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,102,1155,1122,37.4,41.4,107.0,158.0,25.94,48,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,103,1086,1070,35.67,35.51,73.0,102.0,20.83,37,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,104,1060,1046,34.87,32.05,74.0,124.0,18.3,35,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,105,1126,1086,36.2,36.82,87.0,141.0,22.43,42,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,106,1165,1153,38.43,45.75,108.0,147.0,28.97,50,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,107,1158,1117,37.23,43.76,103.0,150.0,27.53,48,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,108,1103,1086,36.2,37.57,79.0,126.0,22.42,45,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,109,1130,1107,36.9,36.87,78.0,112.0,22.53,46,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Bursty Platoons,110,1122,1086,36.2,39.37,90.95,142.0,23.94,43,50,250.0,13.89,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,101,1139,856,28.53,240.11,540.2,688.0,151.46,289,117,585.0,32.5,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,102,1155,892,29.73,197.64,519.3,656.0,126.32,263,113,565.0,31.39,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,103,1086,830,27.67,218.55,528.5,651.0,131.39,260,121,605.0,33.61,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,104,1060,799,26.63,199.44,503.0,582.0,117.0,261,125,622.0,34.56,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,105,1126,862,28.73,204.02,552.25,657.0,127.15,264,117,585.0,32.5,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,106,1165,858,28.6,267.57,574.0,669.0,172.7,309,119,595.0,33.06,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,107,1158,914,30.47,197.37,432.15,514.0,126.47,248,111,555.0,30.83,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,108,1103,860,28.67,212.01,502.0,581.0,129.44,251,117,585.0,32.5,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,109,1130,846,28.2,244.85,516.0,607.0,153.24,285,119,595.0,33.06,0,0,0.0,0.0,bursty_platoons
+Naive Greedy Adaptive,Bursty Platoons,110,1122,835,27.83,237.29,519.9,640.0,147.44,290,117,585.0,32.5,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,101,1139,1131,37.7,23.57,56.0,84.0,14.29,33,51,255.0,14.17,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,102,1155,1140,38.0,25.87,57.0,112.0,15.97,35,53,265.0,14.72,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,103,1086,1079,35.97,21.1,43.0,91.0,12.13,32,55,275.0,15.28,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,104,1060,1050,35.0,20.62,47.0,103.0,11.56,27,59,295.0,16.39,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,105,1126,1103,36.77,21.7,48.0,102.0,12.96,30,54,270.0,15.0,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,106,1165,1164,38.8,26.07,55.0,96.0,16.23,33,51,255.0,14.17,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,107,1158,1140,38.0,22.25,46.15,93.0,13.68,34,54,270.0,15.0,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,108,1103,1095,36.5,19.89,46.0,82.0,11.58,25,56,280.0,15.56,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,109,1130,1116,37.2,21.32,45.0,93.0,12.76,29,54,270.0,15.0,0,0,0.0,0.0,bursty_platoons
+Optimized Adaptive,Bursty Platoons,110,1122,1101,36.7,24.79,61.0,109.0,14.84,30,55,271.0,15.06,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,101,1139,1131,37.7,23.57,56.0,84.0,14.29,33,51,255.0,14.17,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,102,1155,1140,38.0,25.87,57.0,112.0,15.97,35,53,265.0,14.72,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,103,1086,1079,35.97,21.1,43.0,91.0,12.13,32,55,275.0,15.28,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,104,1060,1050,35.0,20.62,47.0,103.0,11.56,27,59,295.0,16.39,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,105,1126,1103,36.77,21.7,48.0,102.0,12.96,30,54,270.0,15.0,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,106,1165,1164,38.8,26.07,55.0,96.0,16.23,33,51,255.0,14.17,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,107,1158,1140,38.0,22.25,46.15,93.0,13.68,34,54,270.0,15.0,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,108,1103,1095,36.5,19.89,46.0,82.0,11.58,25,56,280.0,15.56,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,109,1130,1116,37.2,21.32,45.0,93.0,12.76,29,54,270.0,15.0,0,0,0.0,0.0,bursty_platoons
+Adaptive + EV Preemption,Bursty Platoons,110,1122,1101,36.7,24.79,61.0,109.0,14.84,30,55,271.0,15.06,0,0,0.0,0.0,bursty_platoons
+Fixed Timer (30s),Emergency + Asymmetric,101,1147,976,32.53,139.02,438.7,505.0,88.05,171,50,250.0,13.89,13,11,74.69,408.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,102,1102,946,31.53,151.49,349.9,404.0,92.22,164,50,250.0,13.89,12,12,62.33,295.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,103,1063,924,30.8,125.23,325.0,396.0,73.44,139,50,250.0,13.89,11,10,60.64,297.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,104,1051,918,30.6,128.35,399.0,473.0,74.43,140,50,250.0,13.89,10,9,48.0,246.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,105,1090,931,31.03,128.43,307.0,351.0,77.25,159,50,250.0,13.89,12,12,82.25,248.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,106,1150,964,32.13,134.59,323.55,400.0,85.46,186,50,250.0,13.89,15,12,68.0,239.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,107,1112,933,31.1,158.12,415.45,489.0,97.17,182,50,250.0,13.89,11,9,79.0,356.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,108,1117,968,32.27,132.04,332.0,411.0,81.4,149,50,250.0,13.89,17,17,39.12,228.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,109,1043,920,30.67,129.85,373.0,420.0,74.73,123,50,250.0,13.89,15,14,60.8,186.0,emergency_mixed
+Fixed Timer (30s),Emergency + Asymmetric,110,1075,943,31.43,111.41,361.0,435.0,66.02,132,50,250.0,13.89,10,9,84.6,275.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,101,1147,729,24.3,328.77,1022.0,1311.0,209.09,418,136,676.0,37.56,13,6,556.08,1215.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,102,1102,741,24.7,319.0,1041.0,1307.0,194.89,363,134,665.0,36.94,12,6,538.58,1178.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,103,1063,689,22.97,350.01,1189.0,1424.0,206.32,378,140,697.0,38.72,11,6,643.64,1234.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,104,1051,696,23.2,306.98,1022.5,1376.0,178.85,359,139,690.0,38.33,10,4,708.8,1351.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,105,1090,726,24.2,305.14,1041.1,1385.0,184.38,364,135,675.0,37.5,12,10,386.67,1148.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,106,1150,743,24.77,322.01,1102.65,1413.0,205.32,407,133,665.0,36.94,15,5,382.6,1101.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,107,1112,756,25.2,304.63,1045.95,1329.0,187.77,362,131,651.0,36.17,11,3,404.09,1183.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,108,1117,690,23.0,348.23,1068.0,1325.0,215.71,428,139,695.0,38.61,17,9,590.0,1210.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,109,1043,721,24.03,282.83,953.7,1279.0,163.48,324,135,674.0,37.44,15,8,475.27,1278.0,emergency_mixed
+Naive Greedy Adaptive,Emergency + Asymmetric,110,1075,699,23.3,337.61,1080.5,1388.0,201.24,378,139,695.0,38.61,10,5,638.7,1145.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,101,1147,1135,37.83,24.36,54.0,85.0,14.89,31,54,270.0,15.0,13,13,34.85,85.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,102,1102,1097,36.57,21.84,47.0,65.0,12.76,26,58,290.0,16.11,12,12,27.75,53.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,103,1063,1056,35.2,19.76,43.0,65.0,11.09,28,61,305.0,16.94,11,11,20.73,58.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,104,1051,1043,34.77,20.31,42.5,60.0,11.28,25,60,300.0,16.67,10,9,27.7,52.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,105,1090,1079,35.97,20.3,40.55,60.0,11.7,26,58,290.0,16.11,12,12,18.67,42.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,106,1150,1133,37.77,20.65,43.0,68.0,12.56,29,58,290.0,16.11,15,15,20.93,45.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,107,1112,1105,36.83,20.25,39.0,60.0,11.9,26,57,285.0,15.83,11,11,19.64,31.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,108,1117,1109,36.97,20.78,44.0,63.0,12.28,28,58,290.0,16.11,17,16,18.94,42.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,109,1043,1026,34.2,19.53,41.0,62.0,10.74,26,62,310.0,17.22,15,15,25.6,47.0,emergency_mixed
+Optimized Adaptive,Emergency + Asymmetric,110,1075,1067,35.57,21.22,44.0,65.0,12.08,26,58,290.0,16.11,10,10,26.0,46.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,101,1147,1128,37.6,32.4,79.0,105.0,20.02,44,56,280.0,15.56,13,13,23.0,62.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,102,1102,1096,36.53,24.27,53.0,86.0,14.25,38,60,300.0,16.67,12,12,11.17,20.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,103,1063,1053,35.1,20.99,48.0,81.0,11.81,31,62,310.0,17.22,11,11,15.0,26.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,104,1051,1046,34.87,20.01,43.5,93.0,11.11,26,62,306.0,17.0,10,10,12.8,22.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,105,1090,1079,35.97,22.93,51.0,97.0,13.28,32,60,300.0,16.67,12,12,18.25,38.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,106,1150,1123,37.43,23.79,52.0,85.0,14.57,38,62,310.0,17.22,15,15,13.47,24.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,107,1112,1102,36.73,22.08,43.45,68.0,13.03,32,58,289.0,16.06,11,11,12.55,27.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,108,1117,1100,36.67,30.39,64.2,95.0,18.25,40,61,305.0,16.94,17,16,13.53,28.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,109,1043,1026,34.2,21.69,48.0,80.0,12.0,28,64,320.0,17.78,15,15,11.93,20.0,emergency_mixed
+Adaptive + EV Preemption,Emergency + Asymmetric,110,1075,1067,35.57,27.31,64.0,94.0,15.71,37,60,300.0,16.67,10,10,21.0,40.0,emergency_mixed

@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Dynamic Traffic Signal Simulator — Adaptive + EV Preemption</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="traffic_policy.js"></script>
+  <script src="uniform_features.js" defer></script>
+  <style>
+    :root {
+      --bg-glass: rgba(15, 23, 42, 0.80);
+      --border-glass: rgba(148, 163, 184, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-blue: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Glass Panels */
+    .glass {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Top Navigation Bar */
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .brand h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    @media (min-width: 900px) {
+      .brand span {
+        display: inline;
+      }
+    }
+
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(30, 41, 59, 0.85);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      color: #052e16;
+    }
+
+    .btn.active-blue {
+      background: var(--accent-blue);
+      color: #082f49;
+    }
+
+    .btn.active-red {
+      background: var(--accent-red);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+    }
+
+    .btn.action {
+      background: rgba(51, 65, 85, 0.85);
+      color: var(--text-main);
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+
+    .btn.action:hover {
+      background: rgba(71, 85, 105, 0.95);
+    }
+
+    .btn.ev-btn {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .btn.ev-btn:hover {
+      background: rgba(239, 68, 68, 0.34);
+      color: #fff;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .compare-panel {
+      position: fixed;
+      top: 72px;
+      right: 12px;
+      width: 224px;
+      z-index: 12;
+      padding: 12px;
+      display: none;
+    }
+    .compare-panel.show { display: block; }
+    .compare-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .compare-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .compare-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(148,163,184,0.16); font-size: 11px; }
+    .compare-row strong { color: #f8fafc; font-variant-numeric: tabular-nums; }
+
+    /* Telemetry Panel (Left) */
+    .hud-left {
+      position: fixed;
+      top: 72px;
+      left: 12px;
+      width: 248px;
+      z-index: 10;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .hud-left.collapsed .hud-body {
+      display: none;
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .collapse-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .collapse-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .hud-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .signal-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .state-lamp {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .timer-val {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .reason-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-align: center;
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .reason-badge.ev {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+      animation: pulse-ev 1s infinite;
+    }
+
+    @keyframes pulse-ev {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.68; }
+    }
+
+    .queue-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .q-cell {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 7px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .q-cell .dir {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .q-cell .num {
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .metric-card {
+      background: rgba(30, 41, 59, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 7px;
+      padding: 7px 8px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .controls-hint {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding-top: 8px;
+    }
+
+    .kbd {
+      display: inline-block;
+      background: rgba(51, 65, 85, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #e2e8f0;
+      border-radius: 4px;
+      padding: 0px 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: calc(100% - 24px);
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(148, 163, 184, 0.2);
+    }
+
+    select.scenario-select {
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* On-screen Touch D-Pad (Right Bottom) */
+    .touch-pad {
+      position: fixed;
+      right: 14px;
+      bottom: 76px;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(3, 38px);
+      grid-template-rows: repeat(2, 38px);
+      gap: 4px;
+      opacity: 0.85;
+    }
+
+    .pad-btn {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #f8fafc;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .pad-btn:active, .pad-btn.pressed {
+      background: var(--accent-blue);
+      color: #082f49;
+    }
+
+    .pad-empty { visibility: hidden; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* Mobile Adjustments */
+    @media (max-width: 680px) {
+      .hud-left {
+        width: 206px;
+        top: auto;
+        bottom: 124px;
+        padding: 9px;
+      }
+      .top-bar {
+        padding: 6px 10px;
+      }
+      .divider { display: none; }
+      .touch-pad {
+        bottom: 124px;
+        right: 10px;
+        grid-template-columns: repeat(3, 34px);
+        grid-template-rows: repeat(2, 34px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Bar -->
+  <header class="top-bar glass">
+    <div class="brand">
+      <div class="brand-dot" id="status-dot"></div>
+      <h1>3D Dynamic Traffic Signal</h1>
+      <span>4-Way Intersection Simulator</span>
+    </div>
+
+    <div class="pill-group" id="controller-pills" role="group" aria-label="Signal Controller">
+      <button class="btn active" data-ctrl="adaptive_ev">Adaptive + EV</button>
+      <button class="btn" data-ctrl="fixed">Fixed (60s)</button>
+    </div>
+
+    <div class="top-actions">
+      <select id="map-switcher" class="scenario-select" aria-label="Switch Map" title="Switch Simulator Map">
+        <option value="index.html" selected>Map: Single Intersection (Main)</option>
+        <option value="corridor.html">Map: 3-Intersection Corridor</option>
+        <option value="city_race.html">Map: City Race 3×3</option>
+        <option value="metro_map.html">Map: Metro 4×4 (Curvy + Bays)</option>
+        <option value="street_network.html">Map: Urban Street Network</option>
+        <option value="coastal_harbor.html">Map: Coastal Harbor & Bridges</option>
+        <option value="alpine_valley.html">Map: Alpine Valley & River Pass</option>
+      </select>
+      <button class="btn action" id="btn-cam" title="Switch Camera (C)">Cam: Overhead</button>
+      <button class="btn action" id="btn-sound" title="Toggle Siren Audio">Siren: Off</button>
+      <button class="btn action" id="btn-compare">Controller Compare</button>
+    </div>
+  </header>
+
+  <aside class="compare-panel glass" id="compare-panel" aria-label="Controller comparison">
+    <div class="compare-header">
+      <span class="compare-title">Controller Comparison</span>
+      <button class="collapse-btn" id="btn-compare-close">Close</button>
+    </div>
+    <div class="compare-row"><span>Adaptive + EV</span><strong id="compare-adaptive">Run to record</strong></div>
+    <div class="compare-row"><span>Fixed 60s</span><strong id="compare-fixed">Run to record</strong></div>
+  </aside>
+
+  <!-- Telemetry Panel -->
+  <aside class="hud-left glass" id="hud-panel">
+    <div class="hud-header">
+      <span class="hud-title">Live Signal Telemetry</span>
+      <button class="collapse-btn" id="btn-collapse">Hide</button>
+    </div>
+    <div class="hud-body">
+      <div class="signal-status">
+        <div class="phase-pill">
+          <span class="state-lamp" id="state-lamp"></span>
+          <span id="phase-text">N-S GREEN</span>
+        </div>
+        <span class="timer-val" id="phase-timer">0.0s</span>
+      </div>
+
+      <div class="reason-badge" id="reason-badge">INIT • MIN GREEN</div>
+
+      <div class="queue-grid">
+        <div class="q-cell"><div class="dir">N</div><div class="num" id="q-N">0</div></div>
+        <div class="q-cell"><div class="dir">S</div><div class="num" id="q-S">0</div></div>
+        <div class="q-cell"><div class="dir">E</div><div class="num" id="q-E">0</div></div>
+        <div class="q-cell"><div class="dir">W</div><div class="num" id="q-W">0</div></div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Avg Wait</div>
+          <div class="metric-value" id="m-avg-wait">0.0s</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">EV Avg Wait</div>
+          <div class="metric-value" id="m-ev-wait">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Served</div>
+          <div class="metric-value" id="m-served">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Clearance Lost</div>
+          <div class="metric-value" id="m-clear-pct">0.0%</div>
+        </div>
+      </div>
+
+      <div class="controls-hint">
+        Drive: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> or Arrows •
+        Ambulance: <span class="kbd">E</span> •
+        Cam: <span class="kbd">C</span> •
+        Reset: <span class="kbd">R</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div class="toast glass" id="toast"></div>
+
+  <!-- On-Screen Driving Pad -->
+  <div class="touch-pad" aria-label="Touch driving controls">
+    <div class="pad-empty"></div>
+    <button class="pad-btn" data-key="up" aria-label="Forward">▲</button>
+    <div class="pad-empty"></div>
+    <button class="pad-btn" data-key="left" aria-label="Steer Left">◄</button>
+    <button class="pad-btn" data-key="down" aria-label="Reverse or Brake">▼</button>
+    <button class="pad-btn" data-key="right" aria-label="Steer Right">►</button>
+  </div>
+
+  <!-- Bottom Control Dock -->
+  <footer class="bottom-dock glass">
+    <select id="scenario-select" class="scenario-select" aria-label="Traffic Scenario">
+      <option value="heavy_ns">Heavy Asymmetric (N-S)</option>
+      <option value="balanced">Balanced Traffic</option>
+      <option value="rush_hour">Rush-Hour Shift</option>
+      <option value="light">Light Traffic</option>
+    </select>
+
+    <div class="divider"></div>
+
+    <button class="btn action" id="btn-burst-ns">+ Burst N-S</button>
+    <button class="btn action" id="btn-burst-ew">+ Burst E-W</button>
+    <button class="btn ev-btn" id="btn-spawn-ev">+ AI Ambulance</button>
+
+    <div class="divider"></div>
+
+    <button class="btn action" id="btn-player-ev">Mode: Car (E)</button>
+    <button class="btn action" id="btn-reset-car">Reset Car</button>
+
+    <div class="divider"></div>
+
+    <button class="btn action" id="btn-speed">Speed: 1×</button>
+    <button class="btn action" id="btn-pause">Pause</button>
+    <button class="btn action" id="btn-reset-sim">Reset Sim</button>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CONSTANTS & SIMULATION CONFIG
+      // ============================================================
+      const ROAD_WIDTH = 14;         // Two-lane road (-7 to +7)
+      const LANE_OFFSET = 3.5;       // Center of each right-hand lane
+      const STOP_LINE = 10.5;        // Stop line distance from center (0,0)
+      const SPAWN_DIST = 68;         // Where AI cars enter
+      const DESPAWN_DIST = 72;       // Where AI cars exit
+      const CAR_LENGTH = 4.4;
+      const MIN_GAP = 6.2;           // Bumper-to-bumper spacing threshold
+      const EV_DETECT_DIST = 46;     // Emergency sensor range
+
+      const YELLOW_S = 3.0;
+      const ALL_RED_S = 2.0;
+      const STARTUP_LOST_S = 1.4;
+
+      const CAR_COLORS = [0x3b82f6, 0x06b6d4, 0xf59e0b, 0x8b5cf6, 0x14b8a6, 0xeab308, 0x64748b, 0xec4899, 0x22c55e];
+
+      // ============================================================
+      // 2. THREE.JS SCENE SETUP
+      // ============================================================
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xbfdbfe);
+      scene.fog = new THREE.Fog(0xbfdbfe, 85, 210);
+
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 400);
+      camera.position.set(0, 62, 46);
+      camera.lookAt(0, 0, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x475569, 0.85);
+      hemiLight.position.set(0, 80, 0);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xffffff, 0.85);
+      sunLight.position.set(45, 75, 38);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 200;
+      const d = 65;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+
+      function makeNoiseTexture(baseColor, accentColors, repeatX, repeatY) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, 256, 256);
+        let seed = 137;
+        const random = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        for (let i = 0; i < 9500; i++) {
+          ctx.globalAlpha = 0.08 + random() * 0.13;
+          ctx.fillStyle = accentColors[Math.floor(random() * accentColors.length)];
+          const size = 1 + random() * 2.2;
+          ctx.fillRect(random() * 256, random() * 256, size, size);
+        }
+        ctx.globalAlpha = 1;
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeatX, repeatY);
+        texture.encoding = THREE.sRGBEncoding;
+        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return texture;
+      }
+
+      const groundTex = makeNoiseTexture('#4d7c4f', ['#5a8b57', '#3f7043', '#6d9a68'], 18, 18);
+      const roadTex = makeNoiseTexture('#1e293b', ['#263449', '#172232', '#334155'], 12, 12);
+
+      // Ground
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(340, 340),
+        new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.08;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Sidewalk Aprons
+      const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 });
+      [
+        [1, 1], [-1, 1], [1, -1], [-1, -1]
+      ].forEach(([sx, sz]) => {
+        const sw = new THREE.Mesh(new THREE.BoxGeometry(72, 0.16, 72), sidewalkMat);
+        sw.position.set(sx * (ROAD_WIDTH / 2 + 36), 0.0, sz * (ROAD_WIDTH / 2 + 36));
+        sw.receiveShadow = true;
+        scene.add(sw);
+      });
+
+      // Roads (N-S and E-W)
+      const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.88 });
+      const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH, 180), roadMat);
+      nsRoad.rotation.x = -Math.PI / 2;
+      nsRoad.receiveShadow = true;
+      scene.add(nsRoad);
+
+      const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(180, ROAD_WIDTH), roadMat);
+      ewRoad.rotation.x = -Math.PI / 2;
+      ewRoad.position.y = 0.005;
+      ewRoad.receiveShadow = true;
+      scene.add(ewRoad);
+
+      // Markings: yellow double center dashes + white stop lines + crosswalks
+      const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const whiteLineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+
+      for (let i = -80; i <= 80; i += 6) {
+        if (Math.abs(i) < STOP_LINE + 3.5) continue;
+        // N-S center dash
+        const dNS = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 3.0), yellowLineMat);
+        dNS.rotation.x = -Math.PI / 2;
+        dNS.position.set(0, 0.02, i);
+        scene.add(dNS);
+        // E-W center dash
+        const dEW = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.32), yellowLineMat);
+        dEW.rotation.x = -Math.PI / 2;
+        dEW.position.set(i, 0.02, 0);
+        scene.add(dEW);
+      }
+
+      // Stop lines (right-hand traffic)
+      function addStopLine(x, z, w, h) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), whiteLineMat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, 0.025, z);
+        scene.add(m);
+      }
+      addStopLine(LANE_OFFSET, STOP_LINE, 6.2, 0.55);   // S approach going N
+      addStopLine(-LANE_OFFSET, -STOP_LINE, 6.2, 0.55); // N approach going S
+      addStopLine(STOP_LINE, -LANE_OFFSET, 0.55, 6.2);  // E approach going W
+      addStopLine(-STOP_LINE, LANE_OFFSET, 0.55, 6.2);  // W approach going E
+
+      // Crosswalk zebra stripes
+      for (let offset = -5.4; offset <= 5.4; offset += 1.8) {
+        // N & S crosswalks
+        [9.0, -9.0].forEach(zPos => {
+          const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 2.2), whiteLineMat);
+          stripe.rotation.x = -Math.PI / 2;
+          stripe.position.set(offset, 0.02, zPos);
+          scene.add(stripe);
+        });
+        // E & W crosswalks
+        [9.0, -9.0].forEach(xPos => {
+          const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.85), whiteLineMat);
+          stripe.rotation.x = -Math.PI / 2;
+          stripe.position.set(xPos, 0.02, offset);
+          scene.add(stripe);
+        });
+      }
+
+      // City Buildings & Trees
+      const buildingPalette = [0x94a3b8, 0x64748b, 0x7c8ea6, 0x475569, 0x8fa1b3, 0x52657c];
+      const buildingSpots = [
+        [20, 20, 14, 18, 14], [38, 22, 16, 28, 15], [22, 40, 15, 24, 16],
+        [-20, 20, 14, 22, 14], [-38, 21, 15, 16, 15], [-21, 39, 14, 30, 15],
+        [20, -20, 14, 26, 14], [39, -22, 16, 19, 15], [21, -40, 15, 32, 16],
+        [-20, -20, 14, 20, 14], [-39, -21, 16, 29, 15], [-22, -40, 14, 22, 15]
+      ];
+      buildingSpots.forEach(([x, z, w, h, dpt], idx) => {
+        const bMat = new THREE.MeshStandardMaterial({
+          color: buildingPalette[idx % buildingPalette.length],
+          roughness: 0.72,
+          metalness: 0.1
+        });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, dpt), bMat);
+        mesh.position.set(x, h / 2, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+
+        // Roof trim
+        const trim = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.6, 0.7, dpt + 0.6),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
+        );
+        trim.position.set(x, h + 0.35, z);
+        scene.add(trim);
+      });
+
+      // Decorative Trees near corners
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 });
+      [
+        [10.5, 14], [-10.5, 14], [10.5, -14], [-10.5, -14],
+        [14, 10.5], [-14, 10.5], [14, -10.5], [-14, -10.5]
+      ].forEach(([tx, tz]) => {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 2.2, 8), trunkMat);
+        trunk.position.set(tx, 1.1, tz);
+        trunk.castShadow = true;
+        scene.add(trunk);
+
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(1.55, 10, 10), leafMat);
+        crown.position.set(tx, 3.0, tz);
+        crown.castShadow = true;
+        scene.add(crown);
+      });
+
+      // Traffic Light Poles & Signal Heads
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+      const signalLamps = { NS: [], EW: [] };
+
+      function createSignalPole(x, z, rotY, phaseKey) {
+        const group = new THREE.Group();
+        group.position.set(x, 0, z);
+        group.rotation.y = rotY;
+
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 6.2, 10), poleMat);
+        pole.position.y = 3.1;
+        pole.castShadow = true;
+        group.add(pole);
+
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 2.6), poleMat);
+        arm.position.set(0, 5.9, 1.2);
+        group.add(arm);
+
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 2.6, 0.75),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+        );
+        box.position.set(0, 5.3, 2.4);
+        box.castShadow = true;
+        group.add(box);
+
+        const mkLamp = (yOff, hexColor) => {
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0x1f2937,
+            emissive: hexColor,
+            emissiveIntensity: 0.05,
+            roughness: 0.3
+          });
+          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), mat);
+          lamp.position.set(0, 5.3 + yOff, 2.75);
+          group.add(lamp);
+          return mat;
+        };
+
+        const redMat = mkLamp(0.75, 0xef4444);
+        const yellowMat = mkLamp(0.0, 0xf59e0b);
+        const greenMat = mkLamp(-0.75, 0x22c55e);
+
+        signalLamps[phaseKey].push({ redMat, yellowMat, greenMat });
+        scene.add(group);
+      }
+
+      // Place poles facing approaching traffic
+      createSignalPole(8.4, -8.4, 0, 'NS');           // Faces N approach (going South)
+      createSignalPole(-8.4, 8.4, Math.PI, 'NS');     // Faces S approach (going North)
+      createSignalPole(8.4, 8.4, -Math.PI / 2, 'EW'); // Faces E approach (going West)
+      createSignalPole(-8.4, -8.4, Math.PI / 2, 'EW');// Faces W approach (going East)
+
+      // ============================================================
+      // 3. VEHICLE MESH FACTORY (CAR & AMBULANCE)
+      // ============================================================
+      function createVehicleMesh(isEmergency, bodyColor) {
+        const group = new THREE.Group();
+
+        // Shadow base / chassis
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(2.15, 0.72, 4.3),
+          new THREE.MeshStandardMaterial({
+            color: isEmergency ? 0xf8fafc : bodyColor,
+            roughness: 0.38,
+            metalness: 0.25
+          })
+        );
+        base.position.y = 0.62;
+        base.castShadow = true;
+        base.receiveShadow = true;
+        group.add(base);
+
+        const hood = new THREE.Mesh(
+          new THREE.BoxGeometry(1.94, 0.24, isEmergency ? 1.15 : 1.32),
+          new THREE.MeshStandardMaterial({
+            color: isEmergency ? 0xf8fafc : bodyColor,
+            roughness: 0.38,
+            metalness: 0.25
+          })
+        );
+        hood.position.set(0, 1.02, isEmergency ? 1.48 : 1.32);
+        hood.castShadow = true;
+        group.add(hood);
+
+        // Cabin
+        const cabinH = isEmergency ? 1.15 : 0.72;
+        const cabinLen = isEmergency ? 3.55 : 2.25;
+        const cabinZ = isEmergency ? -0.25 : -0.15;
+        const cabin = new THREE.Mesh(
+          new THREE.BoxGeometry(1.92, cabinH, cabinLen),
+          new THREE.MeshStandardMaterial({
+            color: isEmergency ? 0xf1f5f9 : bodyColor,
+            roughness: 0.35,
+            metalness: 0.2
+          })
+        );
+        cabin.position.set(0, 0.98 + cabinH / 2 - 0.12, cabinZ);
+        cabin.castShadow = true;
+        group.add(cabin);
+
+        // Windshield
+        const glass = new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 0.45, 0.12),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 })
+        );
+        glass.position.set(0, 1.38, isEmergency ? 1.54 : 0.99);
+        group.add(glass);
+
+        const rearGlass = glass.clone();
+        rearGlass.position.z = isEmergency ? -1.92 : -1.18;
+        group.add(rearGlass);
+
+        const sideGlass = new THREE.Mesh(
+          new THREE.BoxGeometry(1.94, 0.38, isEmergency ? 1.42 : 1.74),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 })
+        );
+        sideGlass.position.set(0, isEmergency ? 1.48 : 1.18, isEmergency ? 0.55 : -0.18);
+        group.add(sideGlass);
+
+        // Headlights (+Z is front)
+        const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        [-0.7, 0.7].forEach(x => {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.12), hlMat);
+          hl.position.set(x, 0.66, 2.15);
+          group.add(hl);
+        });
+
+        // Taillights (-Z is rear)
+        const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        [-0.7, 0.7].forEach(x => {
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.18, 0.12), tlMat);
+          tl.position.set(x, 0.66, -2.15);
+          group.add(tl);
+        });
+
+        // Wheels
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.85, roughness: 0.22 });
+        [
+          [-1.08, 1.35], [1.08, 1.35], [-1.08, -1.35], [1.08, -1.35]
+        ].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.28, 10), wheelMat);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(wx, 0.36, wz);
+          group.add(w);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.295, 10), rimMat);
+          rim.rotation.z = Math.PI / 2;
+          rim.position.set(wx, 0.36, wz);
+          group.add(rim);
+        });
+
+        const bumperMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.72 });
+        const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.18, 0.26), bumperMat);
+        frontBumper.position.set(0, 0.38, 2.18);
+        group.add(frontBumper);
+        const rearBumper = frontBumper.clone();
+        rearBumper.position.z = -2.18;
+        group.add(rearBumper);
+
+        // Ambulance extras
+        let sirenRed = null;
+        let sirenBlue = null;
+        if (isEmergency) {
+          const stripeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+          const sideStripeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 3.8), stripeMat);
+          sideStripeL.position.set(-1.09, 0.66, -0.1);
+          group.add(sideStripeL);
+
+          const sideStripeR = sideStripeL.clone();
+          sideStripeR.position.x = 1.09;
+          group.add(sideStripeR);
+
+          // Red cross on roof
+          const cross1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.28), stripeMat);
+          cross1.position.set(0, 2.04, -0.55);
+          group.add(cross1);
+          const cross2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.95), stripeMat);
+          cross2.position.set(0, 2.04, -0.55);
+          group.add(cross2);
+
+          // Lightbar
+          const rMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5 });
+          const bMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x3b82f6, emissiveIntensity: 0.1 });
+          sirenRed = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.32), rMat);
+          sirenRed.position.set(-0.35, 2.12, 1.0);
+          group.add(sirenRed);
+          sirenBlue = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.32), bMat);
+          sirenBlue.position.set(0.35, 2.12, 1.0);
+          group.add(sirenBlue);
+        }
+
+        return { group, sirenRed, sirenBlue };
+      }
+
+      // ============================================================
+      // 4. PLAYER VEHICLE & CONTROLS
+      // ============================================================
+      const player = {
+        x: LANE_OFFSET,
+        z: 28,
+        angle: Math.PI, // Facing North (-Z)
+        speed: 0,
+        isEmergency: false,
+        meshObj: null,
+        carMesh: createVehicleMesh(false, 0xf97316),
+        evMesh: createVehicleMesh(true, 0xf8fafc)
+      };
+      player.evMesh.group.visible = false;
+      scene.add(player.carMesh.group);
+      scene.add(player.evMesh.group);
+      player.meshObj = player.carMesh;
+
+      // Subtle ring under player car so it stands out in overhead cam
+      const playerRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.6, 3.05, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide })
+      );
+      playerRing.rotation.x = -Math.PI / 2;
+      playerRing.position.y = 0.06;
+      scene.add(playerRing);
+
+      function syncPlayerTransform() {
+        [player.carMesh.group, player.evMesh.group].forEach(g => {
+          g.position.set(player.x, 0, player.z);
+          g.rotation.y = player.angle;
+        });
+        player.carMesh.group.visible = !player.isEmergency;
+        player.evMesh.group.visible = player.isEmergency;
+        player.meshObj = player.isEmergency ? player.evMesh : player.carMesh;
+        playerRing.position.set(player.x, 0.06, player.z);
+        playerRing.material.color.setHex(player.isEmergency ? 0xef4444 : 0xf97316);
+      }
+
+      function resetPlayer() {
+        player.x = LANE_OFFSET;
+        player.z = 28;
+        player.angle = Math.PI;
+        player.speed = 0;
+        syncPlayerTransform();
+        showToast('Player reset to South lane');
+      }
+
+      function isOnRoad(x, z) {
+        return Math.abs(x) <= ROAD_WIDTH / 2 || Math.abs(z) <= ROAD_WIDTH / 2;
+      }
+
+      function togglePlayerEV() {
+        player.isEmergency = !player.isEmergency;
+        syncPlayerTransform();
+        const btn = document.getElementById('btn-player-ev');
+        if (player.isEmergency) {
+          btn.textContent = 'Mode: Ambulance (E)';
+          btn.classList.add('active-red');
+          showToast('Ambulance mode ON — approaching a red light triggers preemption!');
+        } else {
+          btn.textContent = 'Mode: Car (E)';
+          btn.classList.remove('active-red');
+          showToast('Normal car mode');
+        }
+      }
+
+      function getPlayerApproachIfWaiting() {
+        if (!player.isEmergency) return null;
+        // Detect if player is approaching the intersection within EV_DETECT_DIST
+        if (Math.abs(player.x) < ROAD_WIDTH * 0.65 && player.z > 6 && player.z < EV_DETECT_DIST) return 'S';
+        if (Math.abs(player.x) < ROAD_WIDTH * 0.65 && player.z < -6 && player.z > -EV_DETECT_DIST) return 'N';
+        if (Math.abs(player.z) < ROAD_WIDTH * 0.65 && player.x > 6 && player.x < EV_DETECT_DIST) return 'E';
+        if (Math.abs(player.z) < ROAD_WIDTH * 0.65 && player.x < -6 && player.x > -EV_DETECT_DIST) return 'W';
+        return null;
+      }
+
+      // Keyboard & Touch input
+      const keys = { up: false, down: false, left: false, right: false };
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') { keys.up = true; e.preventDefault(); }
+        if (k === 's' || e.key === 'ArrowDown') { keys.down = true; e.preventDefault(); }
+        if (k === 'a' || e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
+        if (k === 'd' || e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+        if (k === 'e' && !e.repeat) togglePlayerEV();
+        if (k === 'c' && !e.repeat) toggleCamera();
+        if (k === 'r' && !e.repeat) resetPlayer();
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') keys.up = false;
+        if (k === 's' || e.key === 'ArrowDown') keys.down = false;
+        if (k === 'a' || e.key === 'ArrowLeft') keys.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') keys.right = false;
+      });
+
+      document.querySelectorAll('.pad-btn').forEach(btn => {
+        const dir = btn.dataset.key;
+        const down = (ev) => { ev.preventDefault(); keys[dir] = true; btn.classList.add('pressed'); };
+        const up = () => { keys[dir] = false; btn.classList.remove('pressed'); };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointerleave', up);
+        btn.addEventListener('pointercancel', up);
+      });
+
+      // ============================================================
+      // 5. WEB AUDIO SIREN (OPTIONAL, USER-GESTURE SAFE)
+      // ============================================================
+      let sirenEnabled = false;
+      let audioCtx = null;
+      let sirenOsc = null;
+      let sirenGain = null;
+
+      function updateSirenAudio(active, t) {
+        if (!sirenEnabled || !active) {
+          if (sirenGain && audioCtx) {
+            sirenGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.08);
+          }
+          return;
+        }
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          sirenOsc = audioCtx.createOscillator();
+          sirenGain = audioCtx.createGain();
+          sirenOsc.type = 'sine';
+          sirenGain.gain.value = 0.0;
+          sirenOsc.connect(sirenGain);
+          sirenGain.connect(audioCtx.destination);
+          sirenOsc.start();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const freq = 660 + 240 * Math.sin(t * 5.2);
+        sirenOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.04);
+        sirenGain.gain.setTargetAtTime(0.035, audioCtx.currentTime, 0.08);
+      }
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        sirenEnabled = !sirenEnabled;
+        const btn = document.getElementById('btn-sound');
+        btn.textContent = sirenEnabled ? 'Siren: On' : 'Siren: Off';
+        btn.classList.toggle('active-blue', sirenEnabled);
+      });
+
+      // ============================================================
+      // 6. AI TRAFFIC & SIGNAL CONTROLLER STATE
+      // ============================================================
+      const APPROACHES = {
+        S: { phase: 'NS', sx: LANE_OFFSET, sz: SPAWN_DIST, dx: 0, dz: -1, rot: Math.PI },
+        N: { phase: 'NS', sx: -LANE_OFFSET, sz: -SPAWN_DIST, dx: 0, dz: 1, rot: 0 },
+        E: { phase: 'EW', sx: SPAWN_DIST, sz: -LANE_OFFSET, dx: -1, dz: 0, rot: -Math.PI / 2 },
+        W: { phase: 'EW', sx: -SPAWN_DIST, sz: LANE_OFFSET, dx: 1, dz: 0, rot: Math.PI / 2 }
+      };
+
+      let aiCars = [];
+      let simTime = 0;
+      let simSpeed = 1;
+      let paused = false;
+      let cameraMode = 'overhead'; // 'overhead' | 'chase' | 'driver'
+      let controllerType = 'adaptive_ev'; // 'adaptive_ev' | 'fixed'
+      let scenario = 'heavy_ns';
+      const controllerMetrics = { adaptive_ev: null, fixed: null };
+
+      const signal = {
+        phase: 'NS',         // 'NS' | 'EW'
+        state: 'GREEN',      // 'GREEN' | 'YELLOW' | 'ALL_RED'
+        timeInState: 0,
+        timeInGreen: 0,
+        emptyActiveTime: 0,
+        clearanceTime: 0,
+        reason: 'INIT • MIN GREEN'
+      };
+
+      const stats = {
+        served: 0,
+        totalWait: 0,
+        evServed: 0,
+        evTotalWait: 0
+      };
+
+      function captureControllerMetrics() {
+        controllerMetrics[controllerType] = {
+          avgWait: stats.served ? stats.totalWait / stats.served : 0,
+          served: stats.served,
+          time: simTime
+        };
+      }
+
+      function updateComparisonPanel() {
+        const rows = {
+          adaptive_ev: document.getElementById('compare-adaptive'),
+          fixed: document.getElementById('compare-fixed')
+        };
+        Object.entries(rows).forEach(([key, el]) => {
+          const metric = controllerMetrics[key];
+          el.textContent = metric ? `${metric.avgWait.toFixed(1)}s / ${metric.served} served` : 'Run to record';
+        });
+      }
+
+      const spawnAccum = { N: 0, S: 0, E: 0, W: 0 };
+
+      function getDemandRates(t) {
+        if (scenario === 'balanced') return { N: 0.16, S: 0.16, E: 0.16, W: 0.16 };
+        if (scenario === 'light') return { N: 0.08, S: 0.08, E: 0.08, W: 0.08 };
+        if (scenario === 'rush_hour') {
+          const cycle = Math.floor(t / 45) % 2;
+          return cycle === 0
+            ? { N: 0.30, S: 0.28, E: 0.06, W: 0.06 }
+            : { N: 0.06, S: 0.06, E: 0.30, W: 0.28 };
+        }
+        // heavy_ns
+        return { N: 0.28, S: 0.28, E: 0.06, W: 0.06 };
+      }
+
+      function spawnAICar(dir, isEmergency = false) {
+        const cfg = APPROACHES[dir];
+        // Check if spawn area is clear
+        for (const c of aiCars) {
+          if (c.dir === dir) {
+            const distFromSpawn = Math.hypot(c.x - cfg.sx, c.z - cfg.sz);
+            if (distFromSpawn < 6.8) return false;
+          }
+        }
+        const color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+        const meshObj = createVehicleMesh(isEmergency, color);
+        meshObj.group.position.set(cfg.sx, 0, cfg.sz);
+        meshObj.group.rotation.y = cfg.rot;
+        scene.add(meshObj.group);
+
+        aiCars.push({
+          dir,
+          phase: cfg.phase,
+          x: cfg.sx,
+          z: cfg.sz,
+          dx: cfg.dx,
+          dz: cfg.dz,
+          speed: isEmergency ? 15.0 : 12.5,
+          maxSpeed: isEmergency ? 16.5 : 13.0,
+          isEmergency,
+          spawnTime: simTime,
+          waitTime: 0,
+          passedStopLine: false,
+          countedServed: false,
+          meshObj
+        });
+        return true;
+      }
+
+      function distToCenter(car) {
+        return car.x * -car.dx + car.z * -car.dz;
+      }
+
+      function getQueueSnapshot() {
+        const qCounts = { N: 0, S: 0, E: 0, W: 0 };
+        const maxWaits = { N: 0, S: 0, E: 0, W: 0 };
+        const evCounts = { N: 0, S: 0, E: 0, W: 0 };
+
+        for (const c of aiCars) {
+          if (!c.passedStopLine) {
+            const dCenter = distToCenter(c);
+            if (dCenter <= EV_DETECT_DIST) {
+              if (c.isEmergency) evCounts[c.dir] += 1;
+              if (c.speed < 3.5 || dCenter <= STOP_LINE + 28) {
+                qCounts[c.dir] += 1;
+                if (c.waitTime > maxWaits[c.dir]) maxWaits[c.dir] = c.waitTime;
+              }
+            }
+          }
+        }
+
+        // Include player car if waiting in ambulance mode
+        const playerDir = getPlayerApproachIfWaiting();
+        if (playerDir) {
+          evCounts[playerDir] += 1;
+          qCounts[playerDir] += 1;
+        }
+
+        return { qCounts, maxWaits, evCounts };
+      }
+
+      function evaluateController(dt, snap) {
+        if (signal.state !== 'GREEN') {
+          signal.emptyActiveTime = 0;
+          return false;
+        }
+
+        const active = signal.phase;
+        const opp = active === 'NS' ? 'EW' : 'NS';
+        const activeDirs = active === 'NS' ? ['N', 'S'] : ['E', 'W'];
+        const oppDirs = opp === 'NS' ? ['N', 'S'] : ['E', 'W'];
+
+        const activeQ = snap.qCounts[activeDirs[0]] + snap.qCounts[activeDirs[1]];
+        const oppQ = snap.qCounts[oppDirs[0]] + snap.qCounts[oppDirs[1]];
+        const activeMaxQ = Math.max(snap.qCounts[activeDirs[0]], snap.qCounts[activeDirs[1]]);
+        const oppMaxQ = Math.max(snap.qCounts[oppDirs[0]], snap.qCounts[oppDirs[1]]);
+        const activeWait = Math.max(snap.maxWaits[activeDirs[0]], snap.maxWaits[activeDirs[1]]);
+        const oppWait = Math.max(snap.maxWaits[oppDirs[0]], snap.maxWaits[oppDirs[1]]);
+        const activeEV = snap.evCounts[activeDirs[0]] + snap.evCounts[activeDirs[1]];
+        const oppEV = snap.evCounts[oppDirs[0]] + snap.evCounts[oppDirs[1]];
+        let arrivalEW = 0;
+        let arrivalNS = 0;
+        aiCars.forEach(car => {
+          const distance = -(car.x * car.dx + car.z * car.dz);
+          if (distance <= 0 || distance > 70 || car.speed < 1) return;
+          const eta = distance / car.speed;
+          if (eta >= 12) return;
+          if (car.phase === 'EW') arrivalEW = arrivalEW === 0 ? eta : Math.min(arrivalEW, eta);
+          else arrivalNS = arrivalNS === 0 ? eta : Math.min(arrivalNS, eta);
+        });
+        const arrivalActive = signal.phase === 'NS' ? arrivalNS : arrivalEW;
+        const arrivalOpp = signal.phase === 'NS' ? arrivalEW : arrivalNS;
+
+        if (activeQ === 0) signal.emptyActiveTime += dt;
+        else signal.emptyActiveTime = 0;
+
+        const decision = window.TrafficPolicy.decide({
+          fixed: controllerType === 'fixed',
+          timeInGreen: signal.timeInGreen,
+          activeQ, oppQ, activeMaxQ, oppMaxQ, activeWait, oppWait,
+          activeEV, oppEV,
+          arrivalActive,
+          arrivalOpp,
+          emptyActiveTime: signal.emptyActiveTime
+        });
+        signal.reason = decision.reason;
+        return decision.switch;
+      }
+
+      function updateSignalLamps() {
+        ['NS', 'EW'].forEach(phaseKey => {
+          let state = 'RED';
+          if (signal.phase === phaseKey) {
+            state = signal.state;
+          }
+          signalLamps[phaseKey].forEach(l => {
+            l.redMat.emissiveIntensity = (state === 'RED' || state === 'ALL_RED') ? 1.8 : 0.04;
+            l.yellowMat.emissiveIntensity = (state === 'YELLOW') ? 1.8 : 0.04;
+            l.greenMat.emissiveIntensity = (state === 'GREEN') ? 1.9 : 0.04;
+          });
+        });
+      }
+
+      // ============================================================
+      // 7. UPDATE LOOP
+      // ============================================================
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function resetSim() {
+        captureControllerMetrics();
+        aiCars.forEach(c => scene.remove(c.meshObj.group));
+        aiCars = [];
+        simTime = 0;
+        signal.phase = 'NS';
+        signal.state = 'GREEN';
+        signal.timeInState = 0;
+        signal.timeInGreen = 0;
+        signal.emptyActiveTime = 0;
+        signal.clearanceTime = 0;
+        signal.reason = 'INIT • MIN GREEN';
+        stats.served = 0;
+        stats.totalWait = 0;
+        stats.evServed = 0;
+        stats.evTotalWait = 0;
+        spawnAccum.N = spawnAccum.S = spawnAccum.E = spawnAccum.W = 0;
+        // Pre-populate a couple of cars for an immediately lively start
+        spawnAICar('S');
+        spawnAICar('N');
+        spawnAICar('E');
+        showToast('Simulation reset');
+      }
+
+      function stepSimulation(rawDt) {
+        const dt = rawDt * simSpeed;
+        simTime += dt;
+
+        // 1. Auto-spawn AI cars
+        const rates = getDemandRates(simTime);
+        Object.keys(rates).forEach(dir => {
+          spawnAccum[dir] += rates[dir] * dt;
+          if (spawnAccum[dir] >= 1.0) {
+            if (spawnAICar(dir, false)) spawnAccum[dir] -= 1.0;
+            else spawnAccum[dir] = 0.85;
+          }
+        });
+
+        // 2. Snapshot & signal state machine
+        const snap = getQueueSnapshot();
+        if (signal.state === 'GREEN') {
+          if (evaluateController(dt, snap)) {
+            signal.state = 'YELLOW';
+            signal.timeInState = 0;
+          } else {
+            signal.timeInState += dt;
+            signal.timeInGreen += dt;
+          }
+        } else if (signal.state === 'YELLOW') {
+          signal.clearanceTime += dt;
+          signal.timeInState += dt;
+          if (signal.timeInState >= YELLOW_S) {
+            signal.state = 'ALL_RED';
+            signal.timeInState = 0;
+          }
+        } else if (signal.state === 'ALL_RED') {
+          signal.clearanceTime += dt;
+          signal.timeInState += dt;
+          if (signal.timeInState >= ALL_RED_S) {
+            signal.phase = signal.phase === 'NS' ? 'EW' : 'NS';
+            signal.state = 'GREEN';
+            signal.timeInState = 0;
+            signal.timeInGreen = 0;
+          }
+        }
+        updateSignalLamps();
+
+        // 3. Move AI cars
+        for (let i = aiCars.length - 1; i >= 0; i--) {
+          const car = aiCars[i];
+          const dCenter = distToCenter(car);
+          if (!car.passedStopLine && dCenter < STOP_LINE - 0.6) {
+            car.passedStopLine = true;
+            if (!car.countedServed) {
+              car.countedServed = true;
+              stats.served += 1;
+              stats.totalWait += car.waitTime;
+              if (car.isEmergency) {
+                stats.evServed += 1;
+                stats.evTotalWait += car.waitTime;
+              }
+            }
+          }
+
+          let targetSpeed = car.maxSpeed;
+
+          // Red/Yellow stop line braking
+          const isMyGreen = signal.phase === car.phase && signal.state === 'GREEN';
+          if (!car.passedStopLine && !isMyGreen) {
+            const distToStop = dCenter - (STOP_LINE + 2.2);
+            if (distToStop <= 0.8 && distToStop > -3.0) {
+              targetSpeed = 0;
+            } else if (distToStop < 12.0 && distToStop > 0.8) {
+              targetSpeed = Math.min(targetSpeed, Math.max(0, (distToStop / 12.0) * car.maxSpeed));
+            }
+          }
+
+          // Startup lost time delay right after turning green
+          if (!car.passedStopLine && isMyGreen && signal.timeInGreen < STARTUP_LOST_S) {
+            targetSpeed = Math.min(targetSpeed, car.maxSpeed * 0.35);
+          }
+
+          // Follow car ahead in same lane
+          for (let j = 0; j < aiCars.length; j++) {
+            if (i === j) continue;
+            const other = aiCars[j];
+            if (other.dir !== car.dir) continue;
+            const ahead = (other.x - car.x) * car.dx + (other.z - car.z) * car.dz;
+            if (ahead > 0 && ahead < MIN_GAP + 6.5) {
+              if (ahead <= MIN_GAP) {
+                targetSpeed = 0;
+              } else {
+                targetSpeed = Math.min(targetSpeed, other.speed * 0.85);
+              }
+            }
+          }
+
+          // Yield to player vehicle if ahead in lane
+          const pAhead = (player.x - car.x) * car.dx + (player.z - car.z) * car.dz;
+          const pLat = Math.abs((player.x - car.x) * -car.dz + (player.z - car.z) * car.dx);
+          if (pAhead > 0 && pAhead < MIN_GAP + 4.5 && pLat < 2.6) {
+            if (pAhead <= MIN_GAP) targetSpeed = 0;
+            else targetSpeed = Math.min(targetSpeed, 2.5);
+          }
+
+          // Smooth acceleration / braking
+          const accel = targetSpeed > car.speed ? 9.0 : 18.0;
+          if (car.speed < targetSpeed) car.speed = Math.min(targetSpeed, car.speed + accel * dt);
+          else car.speed = Math.max(targetSpeed, car.speed - accel * dt);
+
+          car.x += car.dx * car.speed * dt;
+          car.z += car.dz * car.speed * dt;
+          car.meshObj.group.position.set(car.x, 0, car.z);
+
+          if (!car.passedStopLine && car.speed < 2.0) {
+            car.waitTime += dt;
+          }
+
+          // Flash ambulance lightbar
+          if (car.isEmergency && car.meshObj.sirenRed && car.meshObj.sirenBlue) {
+            const flash = Math.sin(simTime * 16) > 0;
+            car.meshObj.sirenRed.material.emissiveIntensity = flash ? 2.4 : 0.08;
+            car.meshObj.sirenBlue.material.emissiveIntensity = flash ? 0.08 : 2.4;
+          }
+
+          // Remove out of bounds
+          if (Math.abs(car.x) > DESPAWN_DIST || Math.abs(car.z) > DESPAWN_DIST) {
+            scene.remove(car.meshObj.group);
+            aiCars.splice(i, 1);
+          }
+        }
+
+        // 4. Player driving physics (independent of sim speed pause? Pause stops everything nicely)
+        const pAccel = 18.0;
+        const pMax = player.isEmergency ? 20.0 : 16.0;
+        if (keys.up) {
+          player.speed = Math.min(pMax, player.speed + pAccel * rawDt);
+        } else if (keys.down) {
+          player.speed = Math.max(-8.0, player.speed - pAccel * 1.2 * rawDt);
+        } else {
+          // Natural drag
+          if (player.speed > 0) player.speed = Math.max(0, player.speed - 11.0 * rawDt);
+          else if (player.speed < 0) player.speed = Math.min(0, player.speed + 11.0 * rawDt);
+        }
+
+        if (Math.abs(player.speed) > 0.35) {
+          const turnDir = player.speed >= 0 ? 1 : -1;
+          const steerRate = 2.05 * Math.min(1, Math.abs(player.speed) / 6.0);
+          if (keys.left) player.angle += steerRate * turnDir * rawDt;
+          if (keys.right) player.angle -= steerRate * turnDir * rawDt;
+        }
+
+        const nextX = Math.max(-68, Math.min(68, player.x + Math.sin(player.angle) * player.speed * rawDt));
+        const nextZ = Math.max(-68, Math.min(68, player.z + Math.cos(player.angle) * player.speed * rawDt));
+        if (isOnRoad(nextX, nextZ)) {
+          player.x = nextX;
+          player.z = nextZ;
+        } else if (isOnRoad(nextX, player.z)) {
+          player.x = nextX;
+          player.speed *= 0.72;
+          showToast('Stay on the road — buildings are solid!');
+        } else if (isOnRoad(player.x, nextZ)) {
+          player.z = nextZ;
+          player.speed *= 0.72;
+          showToast('Stay on the road — buildings are solid!');
+        } else {
+          player.speed *= -0.2;
+          showToast('Stay on the road — buildings are solid!');
+        }
+        syncPlayerTransform();
+
+        // Player ambulance lightbar flash
+        if (player.isEmergency && player.evMesh.sirenRed && player.evMesh.sirenBlue) {
+          const flash = Math.sin(simTime * 18) > 0;
+          player.evMesh.sirenRed.material.emissiveIntensity = flash ? 2.6 : 0.08;
+          player.evMesh.sirenBlue.material.emissiveIntensity = flash ? 0.08 : 2.6;
+        }
+
+        // Siren audio
+        const anyEVActive = player.isEmergency || aiCars.some(c => c.isEmergency);
+        updateSirenAudio(anyEVActive && !paused, simTime);
+
+        // 5. Update HUD readouts
+        updateHUD(snap);
+      }
+
+      function updateHUD(snap) {
+        document.getElementById('phase-text').textContent = `${signal.phase === 'NS' ? 'N-S' : 'E-W'} ${signal.state.replace('_', ' ')}`;
+        document.getElementById('phase-timer').textContent = `${signal.timeInState.toFixed(1)}s`;
+
+        const lamp = document.getElementById('state-lamp');
+        const dot = document.getElementById('status-dot');
+        if (signal.state === 'GREEN') {
+          lamp.style.background = '#10b981'; lamp.style.boxShadow = '0 0 8px #10b981';
+          dot.style.background = '#10b981'; dot.style.boxShadow = '0 0 10px #10b981';
+        } else if (signal.state === 'YELLOW') {
+          lamp.style.background = '#f59e0b'; lamp.style.boxShadow = '0 0 8px #f59e0b';
+          dot.style.background = '#f59e0b'; dot.style.boxShadow = '0 0 10px #f59e0b';
+        } else {
+          lamp.style.background = '#ef4444'; lamp.style.boxShadow = '0 0 8px #ef4444';
+          dot.style.background = '#ef4444'; dot.style.boxShadow = '0 0 10px #ef4444';
+        }
+
+        const badge = document.getElementById('reason-badge');
+        badge.textContent = signal.reason;
+        badge.classList.toggle('ev', signal.reason.includes('EV PREEMPTION'));
+
+        document.getElementById('q-N').textContent = snap.qCounts.N;
+        document.getElementById('q-S').textContent = snap.qCounts.S;
+        document.getElementById('q-E').textContent = snap.qCounts.E;
+        document.getElementById('q-W').textContent = snap.qCounts.W;
+
+        document.getElementById('m-avg-wait').textContent = stats.served > 0 ? `${(stats.totalWait / stats.served).toFixed(1)}s` : '0.0s';
+        document.getElementById('m-ev-wait').textContent = stats.evServed > 0 ? `${(stats.evTotalWait / stats.evServed).toFixed(1)}s` : '—';
+        document.getElementById('m-served').textContent = stats.served;
+        const clearPct = simTime > 0 ? (signal.clearanceTime / simTime) * 100 : 0;
+        document.getElementById('m-clear-pct').textContent = `${clearPct.toFixed(1)}%`;
+      }
+
+      // ============================================================
+      // 8. CAMERA MODES
+      // ============================================================
+      function toggleCamera() {
+        cameraMode = cameraMode === 'overhead' ? 'chase' : cameraMode === 'chase' ? 'driver' : 'overhead';
+        const btn = document.getElementById('btn-cam');
+        const labels = { overhead: 'Cam: Overhead', chase: 'Cam: Chase 3D', driver: 'Cam: Driver POV' };
+        btn.textContent = labels[cameraMode];
+        btn.classList.toggle('active-blue', cameraMode !== 'overhead');
+      }
+
+      function updateCamera(dt) {
+        if (cameraMode === 'overhead') {
+          const targetPos = new THREE.Vector3(0, 62, 46);
+          camera.position.lerp(targetPos, Math.min(1, dt * 5));
+          camera.lookAt(0, 0, 0);
+        } else if (cameraMode === 'chase') {
+          const distBack = 16.5;
+          const heightUp = 8.2;
+          const tx = player.x - Math.sin(player.angle) * distBack;
+          const tz = player.z - Math.cos(player.angle) * distBack;
+          const targetPos = new THREE.Vector3(tx, heightUp, tz);
+          camera.position.lerp(targetPos, Math.min(1, dt * 6.5));
+          camera.lookAt(
+            player.x + Math.sin(player.angle) * 8,
+            1.4,
+            player.z + Math.cos(player.angle) * 8
+          );
+        } else {
+          const targetPos = new THREE.Vector3(
+            player.x + Math.sin(player.angle) * 0.7,
+            player.isEmergency ? 2.55 : 2.05,
+            player.z + Math.cos(player.angle) * 0.7
+          );
+          camera.position.lerp(targetPos, Math.min(1, dt * 8));
+          camera.lookAt(
+            player.x + Math.sin(player.angle) * 30,
+            1.5,
+            player.z + Math.cos(player.angle) * 30
+          );
+        }
+      }
+
+      // ============================================================
+      // 9. UI EVENT WIRING
+      // ============================================================
+      document.querySelectorAll('#controller-pills .btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          captureControllerMetrics();
+          document.querySelectorAll('#controller-pills .btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          controllerType = btn.dataset.ctrl;
+          signal.reason = 'SWITCHED CONTROLLER';
+          showToast(`Controller: ${btn.textContent}`);
+          updateComparisonPanel();
+        });
+      });
+
+      document.getElementById('btn-compare').addEventListener('click', () => {
+        updateComparisonPanel();
+        document.getElementById('compare-panel').classList.toggle('show');
+      });
+      document.getElementById('btn-compare-close').addEventListener('click', () => {
+        document.getElementById('compare-panel').classList.remove('show');
+      });
+
+      document.getElementById('btn-cam').addEventListener('click', toggleCamera);
+      document.getElementById('btn-player-ev').addEventListener('click', togglePlayerEV);
+      document.getElementById('btn-reset-car').addEventListener('click', resetPlayer);
+      document.getElementById('btn-reset-sim').addEventListener('click', resetSim);
+
+      document.getElementById('btn-collapse').addEventListener('click', () => {
+        const panel = document.getElementById('hud-panel');
+        panel.classList.toggle('collapsed');
+        document.getElementById('btn-collapse').textContent = panel.classList.contains('collapsed') ? 'Show' : 'Hide';
+      });
+
+      document.getElementById('scenario-select').addEventListener('change', (e) => {
+        scenario = e.target.value;
+        showToast(`Scenario: ${e.target.options[e.target.selectedIndex].text}`);
+      });
+
+      document.getElementById('btn-burst-ns').addEventListener('click', () => {
+        ['N', 'S'].forEach(d => {
+          for (let i = 0; i < 4; i++) {
+            setTimeout(() => spawnAICar(d, false), i * 280);
+          }
+        });
+        showToast('Spawned N-S traffic burst');
+      });
+
+      document.getElementById('btn-burst-ew').addEventListener('click', () => {
+        ['E', 'W'].forEach(d => {
+          for (let i = 0; i < 4; i++) {
+            setTimeout(() => spawnAICar(d, false), i * 280);
+          }
+        });
+        showToast('Spawned E-W traffic burst');
+      });
+
+      document.getElementById('btn-spawn-ev').addEventListener('click', () => {
+        const oppDir = signal.phase === 'NS' ? 'E' : 'S';
+        spawnAICar(oppDir, true);
+        showToast(`AI Ambulance dispatched from ${oppDir} lane`);
+      });
+
+      document.getElementById('btn-speed').addEventListener('click', () => {
+        simSpeed = simSpeed === 1 ? 2 : simSpeed === 2 ? 3 : 1;
+        document.getElementById('btn-speed').textContent = `Speed: ${simSpeed}×`;
+      });
+
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        paused = !paused;
+        document.getElementById('btn-pause').textContent = paused ? 'Resume' : 'Pause';
+        if (paused) updateSirenAudio(false, simTime);
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // ============================================================
+      // 10. MAIN LOOP
+      // ============================================================
+      resetSim();
+      let lastTs = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+
+        if (!paused) {
+          stepSimulation(rawDt);
+        }
+        updateCamera(rawDt);
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const ms = document.getElementById('map-switcher');
+      if (ms) {
+        ms.addEventListener('change', function () {
+          if (this.value) window.location.href = this.value;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
