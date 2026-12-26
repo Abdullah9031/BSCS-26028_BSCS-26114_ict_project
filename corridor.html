@@ -888,9 +888,21 @@
           if (node.phase === 'NS' && node.evAlertEta > 0 && activeEV === 0) return true;
           if (activeEV > 0) return false;
           if (oppEV > 0) return true;
-          if (arrivalActive > 0) return false;
-          if (arrivalOpp > 0 && node.timeInGreen >= 18) return true;
+        } else {
+          if (activeEV > 0) return false;
+          if (oppEV > 0) return true;
+        }
 
+        if (node.timeInGreen < 11.0) return false;
+        const clearanceTime = YELLOW_S + ALL_RED_S;
+        const activeArrivalFirst = arrivalActive > 0 &&
+          (arrivalOpp === 0 || arrivalActive <= arrivalOpp + clearanceTime);
+        const opposingArrivalFirst = arrivalOpp > 0 &&
+          (arrivalActive === 0 || arrivalOpp + clearanceTime < arrivalActive);
+        if (activeArrivalFirst) return false;
+        if (opposingArrivalFirst) return arrivalOpp <= clearanceTime;
+
+        if (mode === 'coordinated') {
           // Spillover backpressure guard
           if (node.phase === 'EW' && node.timeInGreen >= 10 && oppQ > 0) {
             const eFull = node.id < 2 && countBlockCars(node.id, 'E') >= LINK_CAP - 1;
@@ -900,12 +912,8 @@
 
           // Green-wave platoon hold
           if (node.phase === 'EW' && node.platoonEta > 0) return false;
-        } else {
-          if (activeEV > 0) return false;
-          if (oppEV > 0) return true;
         }
 
-        if (node.timeInGreen < 11.0) return false;
         if (oppQ > 0 && node.emptyTime >= 2.0) return true;
         if (oppQ === 0) return false;
         if (mode === 'coordinated' && node.phase === 'NS' && node.platoonEta > 0 && node.timeInGreen >= 11.0) {

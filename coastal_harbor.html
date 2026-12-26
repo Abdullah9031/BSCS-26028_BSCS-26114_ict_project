@@ -787,6 +787,7 @@
                 const phase = Math.abs(Math.sin(w.auto.ang)) >= Math.abs(Math.cos(w.auto.ang)) ? 'EW' : 'NS';
                 return d < 58 && phase !== n.phase ? d / Math.max(3, w.auto.spd) : 0;
               })(),
+              clearanceTime: 2.2 + 1.2,
               emptyActiveTime: n.emptyT
             });
             const sw = decision.switch;
